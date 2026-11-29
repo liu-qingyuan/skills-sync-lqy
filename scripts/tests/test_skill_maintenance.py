@@ -31,7 +31,9 @@ class SkillContractTests(unittest.TestCase):
         for contract in ("Contract（契约）", "Preconditions", "Postconditions", "Invariants",
                          "Change Amplification", "Cognitive Load", "Unknown Unknowns",
                          "Orthogonality", "保持 Contract 不变", "Pull Complexity Downward",
-                         "Define Errors Out of Existence", "不规定固定时间比例"):
+                         "Define Errors Out of Existence", "不规定固定时间比例",
+                         "自身职责必需的数据", "同类语义遵循一致", "可变全局变量",
+                         "单例和共享缓存", "规则与生命周期", "真正不可变的常量"):
             self.assertIn(contract, skill)
         self.assertNotRegex(skill, r"10%|20%|坚决禁止.*链式调用")
 
@@ -39,7 +41,8 @@ class SkillContractTests(unittest.TestCase):
         review = (CORE / "codebase-design-lqy/DESIGN-REVIEW.md").read_text()
         for contract in ("Tactical Patch", "Logical Cohesion", "Train Wreck / Demeter",
                          "Common Environment Coupling", "链长不等于违规", "fluent Interface",
-                         "共用数据库本身不证明违规", "不要仅为缩短链条新增透传方法"):
+                         "共用数据库本身不证明违规", "不要仅为缩短链条新增透传方法",
+                         "全局变量", "静态字段", "环境配置", "隐含初始化或调用顺序"):
             self.assertIn(contract, review)
         self.assertIn("Red Flag 是调查信号，不是重构结论", review)
 
@@ -47,7 +50,8 @@ class SkillContractTests(unittest.TestCase):
         guide = (CORE / "codebase-design-lqy/DEEPENING.md").read_text()
         alternatives = (CORE / "codebase-design-lqy/DESIGN-IT-TWICE.md").read_text()
         for contract in ("加深前确认 Contract", "不擅自加强前置条件或削弱后置条件",
-                         "仅删除已被新测试替代的", "Adapter 的独立合同测试"):
+                         "仅删除已被新测试替代的", "Adapter 的独立合同测试",
+                         "Contract 不变时", "Contract 或 Adapter 协议变更"):
             self.assertIn(contract, guide)
         self.assertIn("前置条件、后置条件", alternatives)
         self.assertNotIn("总是可以深化", guide)

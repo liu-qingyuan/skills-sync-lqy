@@ -12,7 +12,7 @@
     "skills/lqy-local/ralph-plan-lqy/scripts/producer_adapter.py",
     "skills/lqy-local/ralph-plan-lqy/tests/test_producer_adapter.py"
   ],
-  "fingerprint": "sha256:fd061dcfa24fada65eb88c908a1acd5e5b5cfc52e79d19730a47aab159ae886a"
+  "fingerprint": "sha256:af1ff20bfb0248ce2bc536a443c020ef995adcb9013a6392dce28cd947725198"
 }
 ---
 
