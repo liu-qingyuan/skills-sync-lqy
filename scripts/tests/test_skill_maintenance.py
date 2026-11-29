@@ -33,7 +33,11 @@ class SkillContractTests(unittest.TestCase):
                          "Orthogonality", "保持 Contract 不变", "Pull Complexity Downward",
                          "Define Errors Out of Existence", "不规定固定时间比例",
                          "自身职责必需的数据", "同类语义遵循一致", "可变全局变量",
-                         "单例和共享缓存", "规则与生命周期", "真正不可变的常量"):
+                         "单例和共享缓存", "规则与生命周期", "真正不可变的常量",
+                         "严格使用这些术语——不要替换成", "请说**接缝**或**接口**",
+                         "## 为可测试性设计", "不要在行为中创建", "## 关系",
+                         "正好有一个 **Interface（接口）**", "相对于它的 **Interface（接口）**",
+                         "为维护者产生 **Locality（局部性）**"):
             self.assertIn(contract, skill)
         self.assertNotRegex(skill, r"10%|20%|坚决禁止.*链式调用")
 

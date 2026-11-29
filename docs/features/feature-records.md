@@ -8,7 +8,7 @@
     "skills/matt-lqy-core/setup-matt-pocock-skills-lqy/tests/test_feature_docs.py",
     "scripts/tests/test_skill_maintenance.py"
   ],
-  "fingerprint": "sha256:cc5b2e6bb736f38050b87759be6a2118c7fc9d8ce7ba50c5aa8ea4659b97b979"
+  "fingerprint": "sha256:da9bb3750ff95446251906fb435728f9d5d3284a9ce1d214344b1793de7f495b"
 }
 ---
 
