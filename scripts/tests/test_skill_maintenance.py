@@ -17,7 +17,7 @@ CORE = ROOT / "skills" / "matt-lqy-core"
 LEGACY = {
     "design-an-interface-lqy", "qa-lqy", "request-refactor-plan-lqy",
     "ubiquitous-language-lqy", "edit-article-lqy", "obsidian-vault-lqy",
-    "resolving-merge-conflicts-lqy", "writing-great-skills-lqy",
+    "writing-great-skills-lqy",
 }
 
 
@@ -66,6 +66,7 @@ class SkillContractTests(unittest.TestCase):
         self.assertTrue(LEGACY <= names)
         self.assertTrue({"clean", "simple", "ralph-plan-lqy", "handoff-out", "gitnexus", "mermaid-gate-lqy"} <= names)
         self.assertFalse({"implement-spec-lqy", "setup-ts-deep-modules-lqy"} & names)
+        self.assertNotIn("resolving-merge-conflicts-lqy", names)
 
     def test_factory_and_chief_are_separate_explicit_installable_skills(self) -> None:
         base = ROOT / "skills/matt-lqy-in-progress"

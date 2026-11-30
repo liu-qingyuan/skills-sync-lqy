@@ -18,10 +18,10 @@ SKILLS = ROOT / "skills"
 ZH_BASELINE = ROOT / "baselines" / "matt-zh"
 UPSTREAM = ROOT / "upstream" / "mattpocock" / "skills"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
-EXPECTED_MATT_LQY_COUNT = 41
+EXPECTED_MATT_LQY_COUNT = 40
 EXPECTED_MATT_ZH_COUNT = 47  # 39 current upstream identities + 8 retained legacy identities
 EXPECTED_UPSTREAM_COUNT = 47
-EXPECTED_INSTALLABLE_COUNT = 54
+EXPECTED_INSTALLABLE_COUNT = 53
 POLLUTION_PATTERNS = [
     "这是 Matt Pocock",
     "中文本地化版本",

@@ -5,7 +5,7 @@
     "setup",
     "scripts/tests/test_skill_maintenance.py"
   ],
-  "fingerprint": "sha256:91e4014a8fd6ede4b0f6b312602891b1fbb52e02bb96ab6666873c706ed7feeb"
+  "fingerprint": "sha256:e216baa413bfe6e6ffcdfd6c8126017869994105e01000c9d2d83db0dd2789fe"
 }
 ---
 
@@ -17,4 +17,4 @@
 
 ## 限制与剩余
 
-不合并已安装 skill 的本地定制、不新增未安装 skill、不自动更新项目工具或复核业务事实。
+不合并已安装 skill 的本地定制、不新增未安装 skill、不自动移除已退役 skill、不自动更新项目工具或复核业务事实。

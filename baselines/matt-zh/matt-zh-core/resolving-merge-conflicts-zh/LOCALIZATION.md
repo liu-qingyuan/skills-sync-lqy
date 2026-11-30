@@ -7,4 +7,4 @@
 - Status: Frozen legacy; removed from latest upstream active skills.
 - Policy: strict Chinese translation first; local customization is allowed after this baseline.
 
-- Installable LQY counterpart: `skills/matt-lqy-core/resolving-merge-conflicts-lqy`
+- Installable LQY counterpart: none; retired by the owner. This baseline and the English mirror remain archival only.

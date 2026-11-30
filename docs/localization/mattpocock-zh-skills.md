@@ -6,7 +6,7 @@
 2. **中文 baseline**：以 `-zh` 结尾的本地化基线，放在 `baselines/matt-zh/`，用于翻译、对比和合并上游变化，不参与安装展示。
 3. **LQY 安装版**：以 `-lqy` 结尾的个人版，放在 `skills/matt-lqy-*/*-lqy`，是 `npx skills@latest add liu-qingyuan/skills-sync-lqy` 当前展示的 Matt 层。
 
-当前来源：active 镜像和 baseline 对齐 `bbadaa631c37af594e5a05c9cefacd9956136b18`（v1.3.2 + main），active LQY 本轮审阅同此 commit；8 个 Frozen legacy 仍来自 `d574778f94cf620fcc8ce741584093bc650a61d3`。镜像与 baseline 各 47（active 39 + legacy 8），安装 Matt LQY 41，全部可安装 54（另有本地/精选 13）。新增 `software-factory-lqy` 与 `chief-of-staff-lqy`，新 skill 保留上游过程及支持材料，只适配中文、命名和真实宿主调用。以各项 provenance 的 Status/Source commit 为准；原始导入 SHA 不因 reviewed SHA 前移而改写。
+当前来源：active 镜像和 baseline 对齐 `bbadaa631c37af594e5a05c9cefacd9956136b18`（v1.3.2 + main），active LQY 本轮审阅同此 commit；8 个 Frozen legacy 仍来自 `d574778f94cf620fcc8ce741584093bc650a61d3`。镜像与 baseline 各 47（active 39 + legacy 8），安装 Matt LQY 40，全部可安装 53（另有本地/精选 13）。新增 `software-factory-lqy` 与 `chief-of-staff-lqy`，新 skill 保留上游过程及支持材料，只适配中文、命名和真实宿主调用。以各项 provenance 的 Status/Source commit 为准；原始导入 SHA 不因 reviewed SHA 前移而改写。
 
 ## 命名与目录
 
@@ -72,7 +72,6 @@ skills/matt-lqy-deprecated/              # deprecated 可安装 LQY 版
 - `improve-codebase-architecture-lqy`
 - `prototype-lqy`
 - `retro-lqy`
-- `resolving-merge-conflicts-lqy`
 - `setup-matt-pocock-skills-lqy`
 - `tdd-lqy`
 - `to-tickets-lqy`
@@ -114,4 +113,4 @@ skills/matt-lqy-deprecated/              # deprecated 可安装 LQY 版
 - `request-refactor-plan-lqy`
 - `ubiquitous-language-lqy`
 
-此外 `resolving-merge-conflicts-lqy`、`writing-great-skills-lqy`、`edit-article-lqy`、`obsidian-vault-lqy` 也是 Frozen legacy。`wizard` 的 mirror 位于 engineering、baseline 位于 core，但无 LQY 安装版；`chief-of-staff` 与 `software-factory` 均有显式调用的 LQY 安装版；chief 调用 retro 时按上游替代最后一步，不改变 retro 的独立性。`implement-spec` 已适配为可选的 `implement-spec-subagent-lqy`，不替代默认 Ralph。
+此外 `writing-great-skills-lqy`、`edit-article-lqy`、`obsidian-vault-lqy` 也是 Frozen legacy。`resolving-merge-conflicts-lqy` 已按用户明确选择退役，不再安装；其英文 mirror 与中文 baseline 仍作为历史材料保留。`wizard` 的 mirror 位于 engineering、baseline 位于 core，但无 LQY 安装版；`chief-of-staff` 与 `software-factory` 均有显式调用的 LQY 安装版；chief 调用 retro 时按上游替代最后一步，不改变 retro 的独立性。`implement-spec` 已适配为可选的 `implement-spec-subagent-lqy`，不替代默认 Ralph。
