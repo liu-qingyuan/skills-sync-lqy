@@ -94,7 +94,7 @@ triage 期间发布到 issue tracker 的每条评论或 issue **必须**以下�
 3. 运行安装版 `triage-lqy` 自带的 publisher。`--repo` 必须是当前工作区的 exact worktree root。用户未指定 branch/base branch 时不要传对应参数；共享 resolver 会使用该 worktree 的 attached branch，优先使用其 remote upstream，缺少 remote upstream 或 detached 时回退 remote default，并固定 fetch 后的完整 base commit：
 
    ```bash
-   python3 ~/.agents/skills/triage-lqy/scripts/publish_ready_issue.py \
+   python3 <skills-root>/triage-lqy/scripts/publish_ready_issue.py \
      --repo <当前工作区的 exact-worktree-root> \
      --issue <number> \
      --brief-file <agent-brief.md> \
@@ -102,7 +102,7 @@ triage 期间发布到 issue tracker 的每条评论或 issue **必须**以下�
      [--base-branch <remote/base>]
    ```
 
-   如果 skill 安装在不同位置，按实际路径替换。publisher 依赖已安装的 `ralph-plan-lqy`，并通过共享 resolver、contract validator 和 provisioner 建立唯一且位于正文最后的 `## Git`。它添加直接执行 issue 所需的 `## Blocked by`，先 provision worktree，再更新正文和发布 brief；回读验证全部结果后才移除旧 triage 状态并应用 `ready-for-agent`。
+   `<skills-root>` 是已安装 skills 的根目录，见 `docs/agents/agent-runtime.md`；缺少该文件时使用本 skill 实际所在目录的上一级。publisher 依赖已安装的 `ralph-plan-lqy`，并通过共享 resolver、contract validator 和 provisioner 建立唯一且位于正文最后的 `## Git`。它添加直接执行 issue 所需的 `## Blocked by`，先 provision worktree，再更新正文和发布 brief；回读验证全部结果后才移除旧 triage 状态并应用 `ready-for-agent`。
 4. publisher 返回非零时停止。issue 可能已经保留已验证的正文或 brief，但不得手工补 `ready-for-agent`。退出码 `3` 表示持久契约或 publication gate 错误，退出码 `1` 表示 GitHub、git、I/O 或环境失败。共享 provisioner 始终严格执行 base-drift gate；triage 不提供绕过参数。
 
    worktree dirty 时，由 agent 完成可确认的改动，验证并 commit/push 后重跑 publisher。仅在意图不明时询问用户；禁止 stash、reset、`git clean` 或临时 workspace 绕过 gate。

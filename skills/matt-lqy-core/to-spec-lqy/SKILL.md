@@ -22,12 +22,12 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 
 5. 在给出最终方案或发布前，按 `$codebase-design-lqy`、`$gitnexus` 和 `$simple` 审核并修订草稿，检查范围、假设、架构、依赖、契约与验证。最多启动一个只读 review agent，应用 `$simple`，只返回审查意见，不修改文件或实施。
 
-6. 如果目标是 GitHub 且该 spec 将产生 Ralph `ready-for-agent` Tickets，使用已安装的 `ralph-plan-lqy` 建立 Git 契约。缺少该依赖时停止，不要自行解析 Markdown 或猜测 Git 状态。
+6. 如果目标是 GitHub 且该 spec 将产生 Ralph `ready-for-agent` Tickets，使用已安装的 `ralph-plan-lqy` 建立 Git 契约。缺少该依赖时停止，不要自行解析 Markdown 或猜测 Git 状态。`<skills-root>` 是已安装 skills 的根目录，见 `docs/agents/agent-runtime.md`；缺少该文件时使用本 skill 实际所在目录的上一级。
 
    先解析契约：
 
    ```bash
-   python3 ~/.agents/skills/ralph-plan-lqy/scripts/resolve_spec_git.py \
+   python3 <skills-root>/ralph-plan-lqy/scripts/resolve_spec_git.py \
      --repo <当前工作区的 exact-worktree-root> \
      [--branch <用户显式指定的目标 branch>] \
      [--base-branch <用户显式指定的 remote/base>]
@@ -52,7 +52,7 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 7. GitHub Ralph-ready 父 spec 必须通过本 skill 的 publisher 发布。先把完整正文写入 body file，再运行：
 
    ```bash
-   python3 ~/.agents/skills/to-spec-lqy/scripts/publish_spec_issue.py \
+   python3 <skills-root>/to-spec-lqy/scripts/publish_spec_issue.py \
      --repo <repo-path> \
      --title "Spec: <短标题>" \
      --body-file <spec-body-file>

@@ -31,10 +31,10 @@ gh issue list \
 
 父级 spec 不是实现任务。backlog 查询先过滤标题以 `Spec:` 开头的 issue；gate 还会跳过正文仍是 spec 模板的候选。只有具体 Ticket 才能交给 `$implement-lqy`。
 
-对每个候选 issue 运行：
+对每个候选 issue 运行（`<skills-root>` 见 `docs/agents/agent-runtime.md`）：
 
 ```bash
-python3 ~/.agents/skills/ralph-plan-lqy/scripts/check_ready_issue_unblocked.py <N>
+python3 <skills-root>/ralph-plan-lqy/scripts/check_ready_issue_unblocked.py <N>
 ```
 
 - 退出码 `0`：可以开始。
@@ -60,7 +60,7 @@ worker 只领取 `Branch` 精确匹配当前 attached branch 的具体 Tickets�
 
 ## Review stop
 
-每个 Ticket 只允许一次 broad review（2 个只读 agents，`max_turns: 6`）和最多一次 focused closure（resume 同一 IDs，`max_turns: 3`）；review Agent 调用上限为 4，失败也计入。reviewer 禁止 GitNexus、index/graph 查询、嵌套 `Agent`、替代 reviewer、第三轮或“最终 review”。
+每个 Ticket 只允许一次 broad review（2 个只读 agents，每个最多 6 轮）和最多一次 focused closure（resume 同一 IDs，每个最多 3 轮）；轮数按 `docs/agents/agent-runtime.md` 的 `## Review 轮数` 执行；review Agent 调用上限为 4，失败也计入。reviewer 禁止 GitNexus、index/graph 查询、嵌套 `Agent`、替代 reviewer、第三轮或“最终 review”。
 
 只有具备明确证据的 `Critical` / `High` findings 阻塞。修复必须是满足原验收的最小改动；`Medium`、`Low`、heuristic 和 optional hardening 写 follow-up，不继续调查。closure 只验证原 findings，不重扫完整 diff。blocking findings 关闭且门禁通过后立即 commit/push/close。
 
@@ -69,6 +69,6 @@ worker 只领取 `Branch` 精确匹配当前 attached branch 的具体 Tickets�
 # 铁律
 
 - 一次只做一个 issue。
-- `PI_RUN_RALPH_WORKER=1` 表示当前进程已经是 Ralph iteration；禁止调用 `run_ralph` 或 CLI 启动嵌套 Ralph。
+- 当前进程已经是 Ralph iteration（`docs/agents/agent-runtime.md` 声明的嵌套保护变量已设置）；禁止启动嵌套 Ralph。
 - 不创建 PR、`git worktree` 或新分支。
 - 永远不要处理没有 `ready-for-agent` 标签的 issue。

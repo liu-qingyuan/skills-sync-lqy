@@ -310,6 +310,62 @@ class SkillContractTests(unittest.TestCase):
         self.assertNotIn("git init", setup)
         self.assertNotIn("git remote add", setup)
 
+    def test_setup_asks_only_for_the_agent_runtime_and_records_it(self) -> None:
+        setup = CORE / "setup-matt-pocock-skills-lqy"
+        skill = (setup / "SKILL.md").read_text()
+        block = skill.split("```markdown\n", 1)[1].split("\n```", 1)[0]
+        self.assertIn("### Agent runtime", block)
+        self.assertIn("docs/agents/agent-runtime.md", block)
+        for contract in ("只问一个问题", "当前会话实际运行的 agent", "review 不单独选择",
+                         "`{{skills-root}}`", "@AGENTS.md", "templates/claude-code-reviewer.md"):
+            self.assertIn(contract, skill)
+        for runtime in ("codex", "pi", "claude-code"):
+            self.assertIn(f"(agent-runtime-{runtime}.md)", skill)
+        self.assertNotIn("Claude-first", skill)
+
+    def test_agent_runtime_templates_bind_worker_review_and_skills_root(self) -> None:
+        setup = CORE / "setup-matt-pocock-skills-lqy"
+        expected = {
+            "codex": ("--agent codex", "env RALPH_PLAN_WORKER=1", "run_locked_ralph.py", "不猜参数"),
+            "pi": ("run_ralph", "--agent pi", "PI_RUN_RALPH_WORKER=1", "--approve", "不提供 sandbox",
+                   "max_turns: 6", "max_turns: 3"),
+            "claude-code": ("--agent claude-code", "env RALPH_PLAN_WORKER=1", "run_locked_ralph.py",
+                            "--dangerously-skip-permissions", "不提供 sandbox", "lqy-reviewer",
+                            "@AGENTS.md", "SendMessage"),
+        }
+        for runtime, contracts in expected.items():
+            text = (setup / f"agent-runtime-{runtime}.md").read_text()
+            with self.subTest(runtime=runtime):
+                for heading in ("## Skills 根目录", "## 项目指令", "## Ralph worker", "## Review 轮数"):
+                    self.assertIn(heading, text)
+                self.assertIn("`{{skills-root}}`", text)
+                self.assertIn("<skills-root>/ralph-plan-lqy/templates/issue-backlog-prompt.md", text)
+                self.assertNotIn("~/.agents", text)
+                for contract in contracts:
+                    self.assertIn(contract, text)
+        for runtime in ("codex", "claude-code"):
+            self.assertNotIn("--last-activity-timeout", (setup / f"agent-runtime-{runtime}.md").read_text())
+
+    def test_claude_code_reviewer_enforces_the_review_limits(self) -> None:
+        reviewer = frontmatter(CORE / "setup-matt-pocock-skills-lqy/templates/claude-code-reviewer.md")
+        self.assertEqual("lqy-reviewer", reviewer["name"])
+        self.assertEqual(6, reviewer["maxTurns"])
+        tools = {tool.strip() for tool in reviewer["tools"].split(",")}
+        denied = {tool.strip() for tool in reviewer["disallowedTools"].split(",")}
+        self.assertFalse({"Agent", "Edit", "Write"} & tools)
+        self.assertTrue({"Agent", "Edit", "Write", "mcp__gitnexus__*"} <= denied)
+
+    def test_runtime_consumers_read_the_runtime_file_instead_of_hardcoding_a_harness(self) -> None:
+        ralph = ROOT / "skills/lqy-local/ralph-plan-lqy"
+        for path in (ralph / "SKILL.md", ralph / "templates/issue-backlog-prompt.md",
+                     CORE / "code-review-lqy/SKILL.md", CORE / "to-spec-lqy/SKILL.md",
+                     CORE / "to-tickets-lqy/SKILL.md", CORE / "triage-lqy/SKILL.md"):
+            with self.subTest(path=str(path)):
+                self.assertIn("docs/agents/agent-runtime.md", path.read_text())
+        for path in sorted((ROOT / "skills").glob("*/*/SKILL.md")) + [ralph / "templates/issue-backlog-prompt.md"]:
+            with self.subTest(path=str(path)):
+                self.assertNotIn("~/.agents/skills", path.read_text())
+
     def test_setup_seed_matches_current_branch_contract(self) -> None:
         seed = (CORE / "setup-matt-pocock-skills-lqy" / "issue-tracker-github.md").read_text()
         default = next((line for line in seed.splitlines() if line.startswith("- 未指定 `Branch`")), "")

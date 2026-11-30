@@ -1,0 +1,41 @@
+# Agent runtime
+
+本仓库的 agent runtime：**Claude Code**。由 `$setup-matt-pocock-skills-lqy` 生成；切换 runtime 时让 agent 按该 skill 对应的 `agent-runtime-*.md` 模板重写本文件，skills 本身不改。
+
+## Skills 根目录
+
+`<skills-root>`：`{{skills-root}}`
+
+## 项目指令
+
+根目录 `AGENTS.md` 是唯一项目指令来源。Claude Code 读取 `CLAUDE.md`，因此本地 `CLAUDE.md` 必须包含一行 `@AGENTS.md`；不要把规则复制进 `CLAUDE.md`。
+
+## Ralph worker
+
+当前进程不是 Ralph worker 时，在 repo 根目录运行：
+
+```bash
+cd <repo-root>
+python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
+  --worktree . \
+  -- \
+  env RALPH_PLAN_WORKER=1 \
+  ralph \
+    --agent claude-code \
+    --completion-promise "<ralph-finished-no-ready-issues/>" \
+    --max-iterations 20 \
+    --no-commit \
+    --no-questions \
+    --prompt-file <skills-root>/ralph-plan-lqy/templates/issue-backlog-prompt.md
+```
+
+- 嵌套保护：`RALPH_PLAN_WORKER=1` 表示当前进程已是 Ralph iteration。
+- 依赖：`ralph`（Open Ralph，需要 Bun）和 `claude` CLI。
+- runner 负责 worktree lock；不要再套其他 runner。
+- 权限：Ralph 默认 `--allow-all`，Claude Code worker 因此以 `--dangerously-skip-permissions` 运行；无人值守循环无法回答权限提示。这不提供 sandbox，只在可信 worktree 中运行。
+
+## Review 轮数
+
+- Broad Review：每个 reviewer 使用 `lqy-reviewer` subagent（`.claude/agents/lqy-reviewer.md`：`maxTurns: 6`，禁用 `Agent` 和 GitNexus MCP），并行启动并记录 agent IDs。
+- Focused Closure：用 `SendMessage` 继续原 reviewer；3 轮上限写入续派消息，作为提示约束。
+- `lqy-reviewer` 缺失（例如新 clone）时：从已安装 `setup-matt-pocock-skills-lqy` 的 `templates/claude-code-reviewer.md` 补写该文件；新定义下次会话生效，本次改用通用 subagent，并在派发提示中写明只读、6 轮上限和禁用项。

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -158,11 +159,11 @@ class PublishSpecIssueCliTests(unittest.TestCase):
         self.env["RALPH_PLAN_SKILL_DIR"] = str(self.skill_dir)
         self.env["TEST_PROVISION_LOG"] = str(self.provision_log)
 
-    def publish(self) -> subprocess.CompletedProcess[str]:
+    def publish(self, *, script: Path = PUBLISHER) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
                 sys.executable,
-                str(PUBLISHER),
+                str(script),
                 "--repo",
                 str(self.repo),
                 "--title",
@@ -175,6 +176,16 @@ class PublishSpecIssueCliTests(unittest.TestCase):
             env=self.env,
             cwd=self.outside,
         )
+
+    def test_installed_layout_finds_sibling_ralph_plan_without_override(self) -> None:
+        installed = self.root / "to-spec-lqy" / "scripts" / PUBLISHER.name
+        installed.parent.mkdir(parents=True)
+        shutil.copy2(PUBLISHER, installed)
+        del self.env["RALPH_PLAN_SKILL_DIR"]
+
+        result = self.publish(script=installed)
+
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def calls(self) -> list[list[str]]:
         if not self.log_file.exists():

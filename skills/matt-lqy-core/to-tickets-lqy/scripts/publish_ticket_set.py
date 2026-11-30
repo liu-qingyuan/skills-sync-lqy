@@ -50,10 +50,18 @@ class PublishedTicket:
     url: str
 
 
+def ralph_plan_skill_dir() -> Path:
+    """Use the explicit override, else the ralph-plan-lqy installed beside this skill."""
+    override = os.environ.get("RALPH_PLAN_SKILL_DIR")
+    if override:
+        return Path(override)
+    sibling = Path(os.path.abspath(__file__)).parents[2] / "ralph-plan-lqy"
+    legacy = Path.home() / ".agents" / "skills" / "ralph-plan-lqy"
+    return sibling if sibling.is_dir() or not legacy.is_dir() else legacy
+
+
 def load_producer_adapter(repo: Path) -> ProducerToolAdapter:
-    skill_dir = Path(
-        os.environ.get("RALPH_PLAN_SKILL_DIR", Path.home() / ".agents" / "skills" / "ralph-plan-lqy")
-    )
+    skill_dir = ralph_plan_skill_dir()
     adapter_path = skill_dir / "scripts" / "producer_adapter.py"
     if not adapter_path.is_file():
         raise PublishError(f"shared producer adapter is not installed: {adapter_path}")
