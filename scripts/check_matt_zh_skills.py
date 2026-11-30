@@ -21,7 +21,7 @@ MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 EXPECTED_MATT_LQY_COUNT = 40
 EXPECTED_MATT_ZH_COUNT = 47  # 39 current upstream identities + 8 retained legacy identities
 EXPECTED_UPSTREAM_COUNT = 47
-EXPECTED_INSTALLABLE_COUNT = 53
+EXPECTED_INSTALLABLE_COUNT = 54
 POLLUTION_PATTERNS = [
     "这是 Matt Pocock",
     "中文本地化版本",
@@ -301,7 +301,7 @@ def check_translation_shape(errors: list[str]) -> None:
 
 
 def check_skill_documents(errors: list[str]) -> None:
-    allowed = {"name", "description", "license", "allowed-tools", "metadata", "compatibility", "argument-hint", "disable-model-invocation"}
+    allowed = {"name", "description", "license", "allowed-tools", "metadata", "compatibility", "argument-hint", "disable-model-invocation", "when_to_use"}
     for skill_dir in list_skill_dirs(SKILLS):
         path = skill_dir / "SKILL.md"
         match = re.match(r"^---\n(.*?)\n---(?:\n|$)", path.read_text(), flags=re.S)
@@ -324,6 +324,8 @@ def check_skill_documents(errors: list[str]) -> None:
         description = data.get("description")
         if not isinstance(description, str) or not description.strip() or len(description) > 1024 or any(c in description for c in "<>"):
             fail(errors, f"invalid frontmatter description: {rel(path)}")
+        if "when_to_use" in data and (not isinstance(data["when_to_use"], str) or not data["when_to_use"].strip()):
+            fail(errors, f"when_to_use must be a non-empty string: {rel(path)}")
         explicit_only = data.get("disable-model-invocation", False)
         if not isinstance(explicit_only, bool):
             fail(errors, f"disable-model-invocation must be boolean: {rel(path)}")

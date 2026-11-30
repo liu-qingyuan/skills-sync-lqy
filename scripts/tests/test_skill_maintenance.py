@@ -64,7 +64,7 @@ class SkillContractTests(unittest.TestCase):
     def test_original_personal_skills_remain_available(self) -> None:
         names = {p.parent.name for p in (ROOT / "skills").glob("*/*/SKILL.md")}
         self.assertTrue(LEGACY <= names)
-        self.assertTrue({"clean", "simple", "ralph-plan-lqy", "handoff-out", "gitnexus", "mermaid-gate-lqy"} <= names)
+        self.assertTrue({"clean", "simple", "ralph-plan-lqy", "handoff-out", "gitnexus", "mermaid-gate-lqy", "mole"} <= names)
         self.assertFalse({"implement-spec-lqy", "setup-ts-deep-modules-lqy"} & names)
         self.assertNotIn("resolving-merge-conflicts-lqy", names)
 
@@ -542,6 +542,13 @@ class RepositoryCheckCliTests(unittest.TestCase):
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("invocation policy", result.stderr)
+
+    def test_rejects_nontext_when_to_use_metadata(self) -> None:
+        skill = self.repo / "skills" / "matt-lqy-core" / "pr-lqy" / "SKILL.md"
+        skill.write_text("---\nname: pr-lqy\ndescription: valid\nwhen_to_use: []\n---\nBody\n", encoding="utf-8")
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("when_to_use must be a non-empty string", result.stderr)
 
     def test_rejects_invalid_yaml_frontmatter(self) -> None:
         skill = self.repo / "skills" / "matt-lqy-core" / "pr-lqy" / "SKILL.md"

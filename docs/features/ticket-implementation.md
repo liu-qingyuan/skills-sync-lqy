@@ -12,7 +12,7 @@
     "skills/lqy-local/ralph-plan-lqy/scripts/producer_adapter.py",
     "skills/lqy-local/ralph-plan-lqy/tests/test_producer_adapter.py"
   ],
-  "fingerprint": "sha256:0b6f3a39e730a4d3bfb66d947d0774bf01bc892783db08ca035927d453ebab06"
+  "fingerprint": "sha256:a91125fc7a2526f856587bc4cc43b68007419406e2935e859ed6fd0cb2d4bcdf"
 }
 ---
 
@@ -21,6 +21,8 @@
 ## 当前行为
 
 Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩写拆票。Spec 记录关键业务假设、验证输入的代表性及验证/拟上线配置差异；Ticket 引用相关约束，只覆盖目标涉及的层和真正需要的 prefactor，并在既有正文与验收中限定结论。技术验证通过不等于业务验收或可上线，未验证项明确保留；不强制每票真实采样或上线，不新增 section 或 publisher 字段。
+
+项目执行遵循 setup 记录的 `docs/agents/agent-runtime.md`，Ralph worker 与 review 绑定同一 runtime。reviewer 自身不设轮数限制，整个 review 仍最多调用四次 Agent。发布脚本从所安装 skill 的同级位置定位共享 producer adapter，保留显式路径覆盖与旧安装位置兼容。
 
 每个新 Ticket 派新的 worker 并使用全新上下文，只实施指定或已授权派发的一个 Ticket，沿用设计 gate、TDD、双轴 review。规划保留真实依赖并指出合理并行与资源冲突，发布后停止；Ralph 默认串行，可显式选择 implement-spec-subagent-lqy。新入口可由承接授权的主流程派发，安全独立的小任务可共享 worktree，独立提交/滚动整合优先独立 worktree。worker 可在本票内做只读辅助；共享 worker 不操作 Git/index，独立 worker 可本地 commit。共享写入全部交回或暂停后，单一整合者对明确授权的单票/交付批次做有限双轴 review、完整验证及 Git/issue 收口后释放依赖；独立工作区可逐票滚动交付。记录门禁默认开启，尚未安装且未明确关闭时，在真实能力通过测试后由交付者在 review 前首次启用，新增记录与资产纳入同次交付；worker 仅交回就绪证据，不要求项目预先写授权标记。
 

@@ -91,6 +91,7 @@ upstream/mattpocock/skills/ # Matt Pocock 官方英文上游镜像，只用于�
 - `simple`：简化代码、文档、prompt、配置、计划或规格，同时保留意图和必要行为。
 - `gitnexus`：GitNexus 代码图谱工具路由与使用指南。
 - `mermaid-gate-lqy`：统一判断 Ticket/实现是否需要 Mermaid 设计图；需要时要求架构/调用关系图、时序图、状态图、类图各包含当前和目标两版。
+- `mole`：Mole CLI（macOS / Windows）的磁盘分析、清理预览与系统维护指南；删除前先预览并取得确认。从本机已安装版本原样收录，保留 GPL-3.0 声明与两个平台的参考文件。
 - `ralph-plan-lqy`：规划或启动 Open Ralph + GitHub issue backlog 循环，worker 按项目 `docs/agents/agent-runtime.md`（Codex、Pi 或 Claude Code；Pi 会话优先使用 `run_ralph` 工具），内置 blocker gate，并只处理 `ready-for-agent` issue。
 - `handoff-out`：我的交接 prompt 输出版。
 
@@ -161,7 +162,7 @@ docs/localization/mattpocock-zh-skills.md
 
 ## 本轮选择性适配
 
-审阅来源：`bbadaa631c37af594e5a05c9cefacd9956136b18`（v1.3.2 + main，2026-11-27）。mirror 和中文 baseline 各保留 39 个 active 与 8 个 frozen legacy；安装层共 53 个 skills，其中 Matt LQY 40 个。
+审阅来源：`bbadaa631c37af594e5a05c9cefacd9956136b18`（v1.3.2 + main，2026-11-27）。mirror 和中文 baseline 各保留 39 个 active 与 8 个 frozen legacy；安装层共 54 个 skills，其中 Matt LQY 40 个。
 
 - 新增 `software-factory-lqy`（软件工厂设计语言与服务调研）、`chief-of-staff-lqy`（新上下文委派与历史 wiki），均按上游显式调用；完整跟进英文、中文及支持文件，不以安装代替运行。
 - chief 按上游抽样调用独立的 `retro-lqy`，并自行筛选、跟进候选；retro 单独运行仍只提建议，不给 chief 额外套本地审批。
