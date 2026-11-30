@@ -34,7 +34,7 @@ python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
 - runner 负责 worktree lock；不要再套其他 runner。
 - 权限：Ralph 默认 `--allow-all`，Codex worker 因此以 `--full-auto` 运行。这不提供额外隔离，只在可信 worktree 中运行。
 
-## Review 轮数
+## Review
 
-- Broad Review：使用当前会话的子 agent 能力并行启动只读 reviewer，记录 agent IDs；工具支持轮数参数时设为 6，不支持时把 6 轮上限写入派发提示，不猜参数。
-- Focused Closure：继续原 reviewer，3 轮上限按同样方式执行。
+- Broad Review：使用当前会话的子 agent 能力并行启动只读 reviewer，记录 agent IDs；不猜工具参数。
+- Focused Closure：继续原 reviewer。

@@ -66,7 +66,7 @@ GitHub Issues only；PR 不进入 triage 或 Ralph。见 `docs/agents/issue-trac
 
 ### Agent runtime
 
-<Codex / Pi / Claude Code>；Ralph worker、review 轮数绑定和 skills 根目录见 `docs/agents/agent-runtime.md`。切换 runtime 时只改该文件。
+<Codex / Pi / Claude Code>；Ralph worker、review 绑定和 skills 根目录见 `docs/agents/agent-runtime.md`。切换 runtime 时只改该文件。
 
 ### Feature records
 

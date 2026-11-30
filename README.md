@@ -30,7 +30,7 @@ npx skills@latest add liu-qingyuan/skills-sync-lqy
 $setup-matt-pocock-skills-lqy
 ```
 
-它只在用户显式调用时应用 LQY 默认值：GitHub Issues-only、补齐缺失的五个标准 triage labels、单领域术语表（新项目默认 `GLOSSARY.md`，旧项目保留既有权威路径）、中文输出、根目录 `AGENTS.md`，以及按真实能力试用的 Feature 记录门禁。唯一需要确认的是 agent runtime（Codex、Pi 或 Claude Code，默认当前 agent），写入 `docs/agents/agent-runtime.md`，决定 Ralph worker、review 轮数绑定和 skills 根目录。不会覆盖项目记录/自定义 hooks、删除已有标签或自动启动 Ralph。需要自定义时先修改项目契约；英文 mirror 和中文 baseline 是维护材料，不在默认安装层自动执行。某些 agent 可能把同一个 skill 写成 `/setup-matt-pocock-skills-lqy`；在 Codex 里优先使用 `$setup-matt-pocock-skills-lqy`。
+它只在用户显式调用时应用 LQY 默认值：GitHub Issues-only、补齐缺失的五个标准 triage labels、单领域术语表（新项目默认 `GLOSSARY.md`，旧项目保留既有权威路径）、中文输出、根目录 `AGENTS.md`，以及按真实能力试用的 Feature 记录门禁。唯一需要确认的是 agent runtime（Codex、Pi 或 Claude Code，默认当前 agent），写入 `docs/agents/agent-runtime.md`，决定 Ralph worker、review 绑定和 skills 根目录。不会覆盖项目记录/自定义 hooks、删除已有标签或自动启动 Ralph。需要自定义时先修改项目契约；英文 mirror 和中文 baseline 是维护材料，不在默认安装层自动执行。某些 agent 可能把同一个 skill 写成 `/setup-matt-pocock-skills-lqy`；在 Codex 里优先使用 `$setup-matt-pocock-skills-lqy`。
 
 如果只安装我的本地 skills，例如 `clean`、`simple`、`gitnexus`、`handoff-out`，通常安装后即可使用。
 
@@ -118,7 +118,7 @@ Feature 门禁默认开启，无需单独激活或授权标记。空仓库或业
 
 `ralph-plan-lqy` 把一个 Ralph worker 绑定到一个 Git branch 和对应 worktree。进入 backlog 的具体 Ticket 必须是 open + `ready-for-agent`，正文最后包含固定的 `## Git` 契约；worker 只消费 `Branch` 精确匹配当前 attached branch 的 Ticket，并在 branch 内按 issue number 升序选择第一个通过 eligibility gate 的任务。
 
-直接调用 `$ralph-plan-lqy` 即按 `docs/agents/agent-runtime.md` 的 worker 启动；明确要求只规划时除外。runtime 由 `$setup-matt-pocock-skills-lqy` 选择（默认当前 agent），review 轮数绑定同一 runtime；切换只改该文件。子 iteration 禁止嵌套。
+直接调用 `$ralph-plan-lqy` 即按 `docs/agents/agent-runtime.md` 的 worker 启动；明确要求只规划时除外。runtime 由 `$setup-matt-pocock-skills-lqy` 选择（默认当前 agent），review 绑定同一 runtime；切换只改该文件。子 iteration 禁止嵌套。
 
 多 branch 并行来自多个独立 worktrees 中的串行 workers。每个 worker 通过 `.ralph/worker.lock` 持有 OS file lock，并使用自己 worktree 内的 `.ralph/` 状态、未提交修改和 Git 历史。同一 worktree 的第二个 worker 会被拒绝，不同 worktree 不互相阻塞。
 

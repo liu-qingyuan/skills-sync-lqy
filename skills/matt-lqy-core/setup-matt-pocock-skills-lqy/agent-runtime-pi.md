@@ -38,7 +38,7 @@ python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
 - 嵌套保护：`PI_RUN_RALPH_WORKER=1` 表示当前进程已是 Ralph iteration。
 - `--approve` 只批准本轮加载可信 worktree 的项目资源，不提供 sandbox。
 
-## Review 轮数
+## Review
 
-- Broad Review：每个只读 reviewer `max_turns: 6`，记录 agent IDs。
-- Focused Closure：resume 同一 IDs，每个 `max_turns: 3`。
+- Broad Review：并行启动只读 reviewer，记录 agent IDs。
+- Focused Closure：resume 同一 IDs。

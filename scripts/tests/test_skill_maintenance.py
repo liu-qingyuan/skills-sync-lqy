@@ -193,11 +193,12 @@ class SkillContractTests(unittest.TestCase):
         self.assertNotIn("最多 250 字", review)
         for contract in ("默认以 1000 字以内为目标", "必要证据较多时可更长", "文件位置", "证据", "影响"):
             self.assertIn(contract, review)
-        self.assertIn("最多 6 轮", review)
-        self.assertIn("最多 3 轮", review)
+        self.assertIn("不限制 reviewer 轮数", review)
+        self.assertNotRegex(review, r"最多 \d+ 轮")
         provenance = (CORE / "code-review-lqy/LOCALIZATION.md").read_text()
         self.assertIn("Under 400 words", provenance)
-        self.assertIn("local controls, not upstream requirements", provenance)
+        self.assertIn("local control, not an upstream requirement", provenance)
+        self.assertIn("Upstream sets no per-reviewer round limit", provenance)
 
     def test_subagent_workers_defer_delivery_to_the_integrator(self) -> None:
         implementation = (CORE / "implement-lqy/SKILL.md").read_text()
@@ -326,9 +327,8 @@ class SkillContractTests(unittest.TestCase):
     def test_agent_runtime_templates_bind_worker_review_and_skills_root(self) -> None:
         setup = CORE / "setup-matt-pocock-skills-lqy"
         expected = {
-            "codex": ("--agent codex", "env RALPH_PLAN_WORKER=1", "run_locked_ralph.py", "不猜参数"),
-            "pi": ("run_ralph", "--agent pi", "PI_RUN_RALPH_WORKER=1", "--approve", "不提供 sandbox",
-                   "max_turns: 6", "max_turns: 3"),
+            "codex": ("--agent codex", "env RALPH_PLAN_WORKER=1", "run_locked_ralph.py", "不猜工具参数"),
+            "pi": ("run_ralph", "--agent pi", "PI_RUN_RALPH_WORKER=1", "--approve", "不提供 sandbox"),
             "claude-code": ("--agent claude-code", "env RALPH_PLAN_WORKER=1", "run_locked_ralph.py",
                             "--dangerously-skip-permissions", "不提供 sandbox", "lqy-reviewer",
                             "@AGENTS.md", "SendMessage"),
@@ -336,20 +336,21 @@ class SkillContractTests(unittest.TestCase):
         for runtime, contracts in expected.items():
             text = (setup / f"agent-runtime-{runtime}.md").read_text()
             with self.subTest(runtime=runtime):
-                for heading in ("## Skills 根目录", "## 项目指令", "## Ralph worker", "## Review 轮数"):
+                for heading in ("## Skills 根目录", "## 项目指令", "## Ralph worker", "## Review"):
                     self.assertIn(heading, text)
                 self.assertIn("`{{skills-root}}`", text)
                 self.assertIn("<skills-root>/ralph-plan-lqy/templates/issue-backlog-prompt.md", text)
                 self.assertNotIn("~/.agents", text)
+                self.assertNotRegex(text, r"max_turns|maxTurns|\d+ 轮")
                 for contract in contracts:
                     self.assertIn(contract, text)
         for runtime in ("codex", "claude-code"):
             self.assertNotIn("--last-activity-timeout", (setup / f"agent-runtime-{runtime}.md").read_text())
 
-    def test_claude_code_reviewer_enforces_the_review_limits(self) -> None:
+    def test_claude_code_reviewer_is_read_only_without_a_turn_limit(self) -> None:
         reviewer = frontmatter(CORE / "setup-matt-pocock-skills-lqy/templates/claude-code-reviewer.md")
         self.assertEqual("lqy-reviewer", reviewer["name"])
-        self.assertEqual(6, reviewer["maxTurns"])
+        self.assertNotIn("maxTurns", reviewer)
         tools = {tool.strip() for tool in reviewer["tools"].split(",")}
         denied = {tool.strip() for tool in reviewer["disallowedTools"].split(",")}
         self.assertFalse({"Agent", "Edit", "Write"} & tools)
