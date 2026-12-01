@@ -12,7 +12,7 @@
     "skills/lqy-local/ralph-plan-lqy/scripts/producer_adapter.py",
     "skills/lqy-local/ralph-plan-lqy/tests/test_producer_adapter.py"
   ],
-  "fingerprint": "sha256:07f75899038d9349862fd26f989d0d96d1851e471725c64978de8e695102caac"
+  "fingerprint": "sha256:7f4de15be22a9c65ff8f6eeb8d9856bffed665c3b73a7a4988c3052454b0202f"
 }
 ---
 
@@ -20,7 +20,7 @@
 
 ## 当前行为
 
-Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩写拆票。Spec 记录关键业务假设、验证输入的代表性及验证/拟上线配置差异；Ticket 引用相关约束，只覆盖目标涉及的层和真正需要的 prefactor，并在既有正文与验收中限定结论。技术验证通过不等于业务验收或可上线，未验证项明确保留；不强制每票真实采样或上线，不新增 section 或 publisher 字段。第一版优先以最简单方案跑通已确认核心路径；安全、鉴权、审核等新增要求须由用户提出或经询问确认，未确认不进入方案、Ticket 或验收。Spec/Ticket 的设计审查只核对已确认范围，不把未确认要求包装成必要 prefactor 或 blocker。
+Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩写拆票。Spec 记录关键业务假设、验证输入的代表性及验证/拟上线配置差异；Ticket 引用相关约束，只覆盖目标涉及的层和真正需要的 prefactor，并在既有正文与验收中限定结论。技术验证通过不等于业务验收或可上线，未验证项明确保留；不强制每票真实采样或上线，不新增 section 或 publisher 字段。第一版优先以最简单方案跑通已确认核心路径；安全、鉴权、审核等新增要求须由用户提出或经询问确认，未确认不进入方案、Ticket 或验收。Spec/Ticket 的设计审查只核对已确认范围，不把未确认要求包装成必要 prefactor 或 blocker。真正使当前目标成立的必要条件应在最初相关讨论中说明具体依据；后续才发现则回到讨论，不自行加入或静默省略关键缺口。
 
 项目执行遵循 setup 记录的 `docs/agents/agent-runtime.md`，Ralph worker 与 review 绑定同一 runtime。reviewer 自身不设轮数限制，整个 review 仍最多调用四次 Agent。发布脚本从所安装 skill 的同级位置定位共享 producer adapter，保留显式路径覆盖与旧安装位置兼容。
 
