@@ -22,11 +22,14 @@ description: "实现一个指定或已授权派发的 Ticket，遵循公开 Seam
 
 主流程已获实施授权、明确派发本票并约定由整合者收口时，核对任务、工作区和写入范围，按 TDD 实现并聚焦验证。可在本票范围内委派只读查证，不再拆派实施、不扩大范围、不绕过 review 预算。
 
-可按“实施中调整”更新当前 Ticket 正文与评论；改变既定写入分工或共享资源使用时先由整合者协调。共享工作区不操作 Git/index，交回实际文件与证据；独立 worktree 的私有分支仅本地 commit，另交回起点与 commit SHA，不要求 remote upstream。Review、push 与 issue 收口由整合者执行，此合同覆盖 `DELIVERY.md` 中的对应交付步骤。过大或失败交回现场与未完成状态，不自行改标签或关闭 issue。单票直用及未另设整合者的 Ralph worker 保持原流程。
+可按“实施中调整”更新当前 Ticket 正文与评论；改变既定写入分工或共享资源使用时先由整合者协调。共享工作区不操作 Git/index，交回实际文件与证据；独立 worktree 的私有分支仅本地 commit，另交回起点与 commit SHA，不要求 remote upstream。Review、push 与 issue 收口由整合者执行，此合同覆盖 `DELIVERY.md` 中的对应交付步骤。过大或失败交回现场与未完成状态，不自行改标签或关闭 issue。单票直用及未另设整合者的 Ralph worker 属于交付者，按下节完成 review 与交付。
 
-## Review 与交付
+## 按角色交付
 
-单票交付者或整合者完成相关完整测试后、进入正式 review 前，必须读取并执行 [DELIVERY.md](DELIVERY.md)，处理 Feature 当前事实、双轴 review 与 Git/issue 收口。首次启用产生的记录与门禁资产须在 review 前纳入交付快照。受委派 worker 只交回证据，不加载这套最终交付细则；Oversized 有完整绿色增量需要交付时，由交付者读取同一文件。
+- **受委派 worker**：按上述纪律实施并交回就绪状态和聚焦验证证据，不负责最终交付，不必读取 `DELIVERY.md`。
+- **单票交付者或整合者**：完成相关完整测试后、进入正式 review 前，必须读取并执行 [DELIVERY.md](DELIVERY.md)，处理 Feature 当前事实、双轴 review 与 Git/issue 收口。首次启用产生的记录与门禁资产须在 review 前纳入交付快照。
+
+Oversized 有完整绿色增量需要交付时，由交付者读取同一文件。
 
 ## Oversized Stop
 
