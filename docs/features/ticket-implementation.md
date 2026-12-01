@@ -14,7 +14,7 @@
     "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md",
     "skills/lqy-local/ralph-plan-lqy/tests/test_eligibility_gate.py"
   ],
-  "fingerprint": "sha256:4e22af9fe646e81985b64690d612bc1d1a8054ff36c745eb854a0b478de0ba80"
+  "fingerprint": "sha256:8b1460a3a1efdf5684cb781a44a37770446a5487bf5135fdae5affd64e079357"
 }
 ---
 
@@ -23,6 +23,8 @@
 ## 当前行为
 
 Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩写拆票。Spec 记录关键业务假设、验证输入的代表性及验证/拟上线配置差异；Ticket 引用相关约束，只覆盖目标涉及的层和真正需要的 prefactor，并在既有正文与验收中限定结论。技术验证通过不等于业务验收或可上线，未验证项明确保留；不强制每票真实采样或上线，不新增 section 或 publisher 字段。第一版优先以最简单方案跑通已确认核心路径；安全、鉴权、审核等新增要求须由用户提出或经询问确认，未确认不进入方案、Ticket 或验收。Spec/Ticket 的设计审查只核对已确认范围，不把未确认要求包装成必要 prefactor 或 blocker。真正使当前目标成立的必要条件应在最初相关讨论中说明具体依据；后续才发现则回到讨论，不自行加入或静默省略关键缺口。
+
+复杂入口按知识归属渐进加载：Spec 与 Ticket 的写作、范围、批准和停止规则留在主入口，GitHub Ralph-ready 发布细则分别放在同目录场景文档，仅进入发布分支才读。实施入口保留 Spec/Ticket 权限、暂停/恢复、worker 写入限制和过大停止；单票交付者或整合者在正式 review 前读取 `implement-lqy/DELIVERY.md`，并行入口只复用其中的 Feature 章节，不重复交付。主入口名称、调用 metadata、模板和 publisher 协议不变；不新增 skill 或运行时层。加载结构见[架构说明](../architecture/skill-loading.md)。
 
 项目执行遵循 setup 记录的 `docs/agents/agent-runtime.md`，Ralph worker 与 review 绑定同一 runtime。reviewer 自身不设轮数限制，整个 review 仍最多调用四次 Agent。发布脚本从所安装 skill 的同级位置定位共享 producer adapter，保留显式路径覆盖与旧安装位置兼容。
 

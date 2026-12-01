@@ -4,7 +4,7 @@ Ralph 默认不变；子 agent 入口复用 Spec/Tickets，每个 Ticket 派新�
 
 Spec 是目标、范围、Contract、验收与已确认取舍的上位依据；Ticket 可在这些承诺不变时由实施者补充或修订，并在当前 issue 记录原因。需要 Spec 变更时，只暂停当前 Ticket 与依赖它的后续任务，同一 Spec 的独立任务不冻结。当前票保持 open、移除 `ready-for-agent` 并使用已有 `needs-info`；后续票通过既有 open blocker 关系不可领取，不新增标签、Git 字段或暂停服务。人类决策与必要的 Spec 修订落地、Ticket 对齐后，才恢复既有实施授权。
 
-C4：用户/GitHub 为 Context，Git 仓库/AI 会话为 Container，规划/实施/review 为 Component；类图描述文档合同。Module 是规划与实施入口，Interface 是 Spec/Ticket 正文与授权规则；Implementation 隐藏拆分、派发、协调与交付。Depth 来自复用既有 gate/TDD/review，Seam 是 Ticket 与 worker 证据，Adapter 是已有 publisher 与子 agent 能力；合同集中提供 Leverage/Locality。test surface 为文件合同、加载与 Git/publisher 回归，不宣称模型执行或运行时锁已验证。
+C4：用户/GitHub 为 Context，Git 仓库/AI 会话为 Container，规划/实施/review 为 Component；类图描述文档合同。Module 是规划与实施入口，Interface 是 Spec/Ticket 正文与授权规则；Implementation 隐藏拆分、派发、协调与交付。Depth 来自复用既有 gate/TDD/review，Seam 是 Ticket 与 worker 证据，Adapter 是已有 publisher 与子 agent 能力；合同集中提供 Leverage/Locality。test surface 为调用元数据、安装资源、机器格式与 Git/publisher 程序回归，不用提示词关键词断言推断模型行为，也不宣称运行时锁已验证。入口与场景资料的知识归属见 [Skill 知识与加载结构](skill-loading.md)；以下实施流程与状态约定不因拆文档而改变。
 
 规划以最小充分为准：Spec 拥有目标、关键业务假设及输入/配置的验证边界，Ticket 只引用相关约束并声明可观察验收，不按篇幅、故事数或技术层扩写拆票。技术验证不自动证明业务有效或可上线；未验证项限制验收结论，技术切片不强制真实采样或上线。不新增 Markdown section、Git 字段或 publisher 语义校验。Parent 展示父 issue 标题与引用，旧的仅编号格式仍参与冻结合同识别，父标题变化不改变归属；publication gate 先独立评论成功再关闭。现有 GitHub adapter 从 origin 或唯一 remote 绑定目标，issue/API 调用显式定位该目标，首次创建前核对可达性与仓库名，不依赖 fork 默认仓库。新安装 chief 与 retro 的调用关系见[本轮局部设计](../reports/mattpocock-sync-2026-11-28.md#局部设计-gate)，不新增运行时调度层。
 

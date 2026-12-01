@@ -346,18 +346,6 @@ class PublishReadyIssueCliTests(unittest.TestCase):
         self.assertEqual("upstream/release", resolve_args[resolve_args.index("--base-branch") + 1])
         self.assertIn("- Branch: `feature/triage`", str(self.state()["body"]))
 
-    def test_skill_and_tracker_seed_route_only_ordinary_issues_through_the_publisher(self) -> None:
-        skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-        tracker_seed = (
-            SKILL_DIR.parent / "setup-matt-pocock-skills-lqy" / "issue-tracker-github.md"
-        ).read_text(encoding="utf-8")
-
-        self.assertIn("publish_ready_issue.py", skill)
-        self.assertIn("PR 使用 GitHub 原生 head/base", skill)
-        self.assertIn("Ralph issue publication 完全忽略 assignees", skill)
-        self.assertIn("普通 issue 由 `triage-lqy` 直接建立契约", tracker_seed)
-        self.assertIn("Wayfinder 的独立 assignee 约定不受影响", tracker_seed)
-
 
 if __name__ == "__main__":
     unittest.main()
