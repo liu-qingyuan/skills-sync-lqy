@@ -16,13 +16,19 @@ disable-model-invocation: true
 
 主线程是唯一整合者。worker 可在本票范围内委派只读查证，不再拆派实施、不扩大范围、不绕过 review 预算。正式 review 与最终交付由整合者负责。
 
+## 实施中调整
+
+worker 可按 `implement-lqy` 的“实施中调整”补充或修订当前 Ticket 正文与评论，不需重新请求人类批准；分工和共享写入变化由整合者协调，标签、push 与关闭仍由整合者负责。
+
+收到需要 Spec 变更的报告时立即暂停当前票及依赖它的后续任务：不再派发这些后续票，已在运行的受影响 worker 协调暂停并保留现场；新查明的真实依赖由整合者同步到对应 Ticket，不制造依赖。独立 Ticket 可继续，不等待整份 Spec 或整批结果。整合者只将当前票保持 open、移出 `ready-for-agent` 并标记 `needs-info`，不更改父 Spec 的需求或全局就绪状态；依赖票由既有 open blocker 关系阻塞。人类决策、必要 Spec 修订与 Ticket 对齐后，才按现有授权和新上下文派发规则恢复；交付仍遵守原有快照与工作区约束。
+
 ## 执行
 
 1. 完整读取 Spec 与关联 Tickets。`## Git` 仍是最终集成目标，父子三字段必须一致；临时工作分支不改合同。开始前确认集成 worktree 干净、有正确 upstream，且该批任务只有一个整合者；不能确认则先协调。
 
 2. 在集成 worktree 运行已安装 `ralph-plan-lqy` 的 `scripts/check_ready_issue_unblocked.py <N>`，只派发本 Spec 的 open + `ready-for-agent` 具体 Ticket：`0` 可派发，`2` 跳过，`1/3` 停止。不使用 assignee 领取，不绕过 publication gate；结合真实依赖和资源风险选择安全 frontier。
 
-3. 派发时给出 Ticket/Spec 指针、实际工作区、写入范围、已验证起点与项目规则。worker 读取并执行 `implement-lqy` 的**受委派 worker**纪律：一票实现、TDD/聚焦验证并交回证据。共享工作区不操作 Git/index；独立 worktree 可本地 commit，不 push 或改 issue。
+3. 派发时给出 Ticket/Spec 指针、实际工作区、写入范围、已验证起点与项目规则。worker 读取并执行 `implement-lqy` 的**受委派 worker**纪律：一票实现、TDD/聚焦验证并交回证据。共享工作区不操作 Git/index；独立 worktree 可本地 commit，不 push、不改标签或关闭 issue；允许上述当前 Ticket 正文与评论修订。
 
 4. 收完整结果并核对真实变更：Ticket、实际文件、验证命令/结果、阻塞状态；独立提交还须核对分支、起点与 commit SHA。失败或 Oversized 保留现场与未完成状态，不盲目重复派发或扩建。整合者明确本次交付的 Tickets/文件，并记录 review fixed point；其它工作不混入本批次。
 

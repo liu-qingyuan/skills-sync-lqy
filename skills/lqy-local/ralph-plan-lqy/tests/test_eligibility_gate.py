@@ -115,6 +115,7 @@ class EligibilityGateCliTests(unittest.TestCase):
         self,
         issues: dict[int, dict[str, object]],
         *,
+        number: int = 2,
         current_branch: str = "main",
         base_is_ancestor: bool = True,
         git_error: bool = False,
@@ -162,7 +163,7 @@ class EligibilityGateCliTests(unittest.TestCase):
             env["TEST_GIT_ERROR"] = "1" if git_error else "0"
             env["TEST_ISSUES"] = json.dumps({str(number): issue for number, issue in issues.items()})
             return subprocess.run(
-                [sys.executable, str(GATE), "2"],
+                [sys.executable, str(GATE), str(number)],
                 check=False,
                 capture_output=True,
                 text=True,
@@ -229,6 +230,26 @@ class EligibilityGateCliTests(unittest.TestCase):
 
         self.assertEqual(2, result.returncode, result.stdout + result.stderr)
         self.assertIn("blocked by open issues: #1", result.stdout)
+
+    def test_spec_decision_pause_blocks_only_ticket_and_downstream(self) -> None:
+        parent = "## Parent\n\nShared Spec — #100\n\n"
+        issues = {
+            1: issue_fixture(number=1, title="Paused ticket", labels=[{"name": "needs-info"}],
+                             body=parent + ticket_body()),
+            2: issue_fixture(number=2, title="Direct dependent", body=parent + ticket_body(blocked_by="- #1")),
+            3: issue_fixture(number=3, title="Transitive dependent", body=parent + ticket_body(blocked_by="- #2")),
+            4: issue_fixture(number=4, title="Independent ticket", body=parent + ticket_body()),
+        }
+        for number, expected in ((1, 2), (2, 2), (3, 2), (4, 0)):
+            with self.subTest(ticket=number):
+                result = self.run_gate(issues, number=number)
+                self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
+        issues[1]["labels"] = [{"name": "ready-for-agent"}]
+        self.assertEqual(0, self.run_gate(issues, number=1).returncode)
+        self.assertEqual(2, self.run_gate(issues, number=2).returncode)
+        issues[1]["state"] = "CLOSED"
+        self.assertEqual(0, self.run_gate(issues, number=2).returncode)
+        self.assertEqual(2, self.run_gate(issues, number=3).returncode)
 
     def test_parent_spec_title_without_git_contract_is_skipped(self) -> None:
         result = self.run_gate(

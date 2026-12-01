@@ -7,6 +7,15 @@ description: "实现一个指定或已授权派发的 Ticket，遵循公开 Seam
 
 实现前满足当前 Ticket 的 `$mermaid-gate-lqy`。Ticket 改变 Module、Interface、Seam 或知识归属时，先使用 `$codebase-design-lqy`；否则不要为了流程加载完整设计审查。尽可能在商定接缝处读取并执行 `tdd-lqy` 的 `SKILL.md`；沿用 spec 中已确认的 Seam，只有真实歧义才询问。实现中运行聚焦测试，完成后运行相关完整测试套件；同 worktree 并行时，worker 只跑互不干扰的聚焦测试，完整套件与共享构建由整合者统一执行。
 
+## 实施中调整
+
+有关联父 Spec 时，先读取完整正文和相关决策评论，以其目标、范围、Contract、验收和已确认取舍为上位依据。按承诺是否改变判断影响，不以“没有编辑 Spec 文字”为准；无父 Spec 时沿用用户已授权范围，不补造 Spec。
+
+- **Spec 不变**：可自行补充或修订当前 Ticket 的说明、实施计划和验收细化，在对应 issue 简记事实与调整理由，然后继续；无需重复请求人类批准。不能削弱父 Spec 的承诺或改变冻结的 Git 契约。
+- **需要 Spec 变更**：暂停当前 Ticket 及依赖它的后续任务，保留现场和未完成状态，记录不一致、影响及待决点；不自行修改父 Spec，也不靠改 Ticket 绕过它。同一 Spec 的独立 Ticket 可继续，不冻结整份 Spec。
+- **记录暂停**：由单票交付者或整合者保持当前 issue open，移除 `ready-for-agent` 并标记已有 `needs-info`。后续依赖沿用 open blocker 关系，不批量修改独立票的状态，不新增标签或 publication gate。受委派 worker 立即通知整合者处理暂停状态与后续依赖。
+- **恢复**：人类决策明确、需要的 Spec 修订落地且当前 Ticket 已对齐后，重读当前 Spec、Ticket 和决策评论，再恢复就绪与原已授权实施；不能只靠改 Ticket 或恢复标签替代 Spec 决策。重新派发仍使用新的实施 agent，不自动启动新循环。
+
 ## Feature 当前事实
 
 Feature 门禁默认开启。读取已安装 setup skill 的 `feature-docs.md`，并核对项目 `docs/agents/feature-docs.md`（若有）的补充约定和明确关闭决定；缺失时从模板创建。旧版仅写“未启用”不阻止默认流程，不要求授权标记或先运行 setup：
@@ -21,7 +30,7 @@ Feature 门禁默认开启。读取已安装 setup skill 的 `feature-docs.md`�
 
 主流程已获实施授权、明确派发本票并约定由整合者收口时，核对任务、工作区和写入范围，按 TDD 实现并聚焦验证。可在本票范围内委派只读查证，不再拆派实施、不扩大范围、不绕过 review 预算。
 
-共享工作区不操作 Git/index，交回实际文件与证据；独立 worktree 的私有分支仅本地 commit，另交回起点与 commit SHA，不要求 remote upstream。Review、push 与 issue 收口由整合者执行，此合同覆盖下方对应交付步骤。过大或失败交回现场与未完成状态，不自行改标签或关闭 issue。单票直用及未另设整合者的 Ralph worker 保持原流程。
+可按“实施中调整”更新当前 Ticket 正文与评论；改变既定写入分工或共享资源使用时先由整合者协调。共享工作区不操作 Git/index，交回实际文件与证据；独立 worktree 的私有分支仅本地 commit，另交回起点与 commit SHA，不要求 remote upstream。Review、push 与 issue 收口由整合者执行，此合同覆盖下方对应交付步骤。过大或失败交回现场与未完成状态，不自行改标签或关闭 issue。单票直用及未另设整合者的 Ralph worker 保持原流程。
 
 ## Review
 

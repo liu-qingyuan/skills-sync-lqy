@@ -214,6 +214,25 @@ class SkillContractTests(unittest.TestCase):
                          "1/3", "串行合并", "review fixed point", "不能释放依赖", "不等待整批"):
             self.assertIn(contract, entry)
 
+    def test_implementation_refines_tickets_but_defers_spec_changes(self) -> None:
+        implementation = (CORE / "implement-lqy/SKILL.md").read_text()
+        for contract in ("## 实施中调整", "可自行补充或修订当前 Ticket", "无需重复请求人类批准",
+                         "当前 Ticket 及依赖它的后续任务", "独立 Ticket 可继续",
+                         "不自行修改父 Spec", "Spec 修订落地", "ready-for-agent", "needs-info"):
+            self.assertIn(contract, implementation)
+        entry = (CORE / "implement-spec-subagent-lqy/SKILL.md").read_text()
+        for contract in ("当前 Ticket 正文与评论", "依赖它的后续任务", "独立 Ticket 可继续"):
+            self.assertIn(contract, entry)
+        self.assertNotIn("不 push 或改 issue", entry)
+        prompt = (ROOT / "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md").read_text()
+        for contract in ("等待 Spec 决策", "不得因脏现场自动续做", "needs-info", "独立 Ticket 可继续",
+                         "Spec 内已记录的 Ticket 修订不算越界"):
+            self.assertIn(contract, prompt)
+        review = (CORE / "code-review-lqy/SKILL.md").read_text()
+        self.assertIn("父 Spec 仍是上位依据", review)
+        self.assertIn("Spec 内已记录的 Ticket 修订不算越界", review)
+        self.assertIn("不能以修改 Ticket 代替人类确认 Spec 变更", review)
+
     def test_planning_requires_sufficient_scope_instead_of_exhaustive_output(self) -> None:
         spec = (CORE / "to-spec-lqy/SKILL.md").read_text()
         tickets = (CORE / "to-tickets-lqy/SKILL.md").read_text()

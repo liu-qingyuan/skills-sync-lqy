@@ -8,6 +8,7 @@
 - Upstream reviewed commit: `bbadaa631c37af594e5a05c9cefacd9956136b18` (selective LQY adaptation; not a verbatim copy)
 - Policy: installable personal LQY layer, copied from the Chinese baseline and self-contained. Keep this file updated when upstream or zh baseline changes.
 - LQY policy: delegate the complete review lifecycle to `$code-review-lqy` as the single source of truth; oversized work ships a green increment and returns for re-splitting.
+- Ticket adaptation: workers may document and revise their current Ticket within the confirmed parent Spec without renewed human approval. Spec changes pause only that Ticket and downstream dependents; existing open/ready/needs-info and blocker semantics persist the pause. Human decisions and required Spec revisions must land before resumption; no new pause service or protocol fields.
 - Authorized Ralph worker may explicitly load this skill; Ralph alone schedules batches, without a new dispatch layer.
 - Design gate: invoke `$codebase-design-lqy` only when a Ticket changes Module, Interface, Seam, or knowledge ownership.
 - Enabled projects follow the shared Feature pointer and index/commit gate. The gate defaults on without prior setup or activation markers. After a real capability passes its business tests, the delivery owner enables it before review, including records and gate assets in that delivery without rerunning setup. Workers only hand off readiness/evidence; explicit opt-outs remain respected and unready projects defer installation. Freshness does not replace tests or review.

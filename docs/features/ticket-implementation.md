@@ -10,9 +10,11 @@
     "docs/architecture/spec-implementation.md",
     "scripts/tests/test_skill_maintenance.py",
     "skills/lqy-local/ralph-plan-lqy/scripts/producer_adapter.py",
-    "skills/lqy-local/ralph-plan-lqy/tests/test_producer_adapter.py"
+    "skills/lqy-local/ralph-plan-lqy/tests/test_producer_adapter.py",
+    "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md",
+    "skills/lqy-local/ralph-plan-lqy/tests/test_eligibility_gate.py"
   ],
-  "fingerprint": "sha256:7f4de15be22a9c65ff8f6eeb8d9856bffed665c3b73a7a4988c3052454b0202f"
+  "fingerprint": "sha256:4e22af9fe646e81985b64690d612bc1d1a8054ff36c745eb854a0b478de0ba80"
 }
 ---
 
@@ -24,10 +26,12 @@ Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩
 
 项目执行遵循 setup 记录的 `docs/agents/agent-runtime.md`，Ralph worker 与 review 绑定同一 runtime。reviewer 自身不设轮数限制，整个 review 仍最多调用四次 Agent。发布脚本从所安装 skill 的同级位置定位共享 producer adapter，保留显式路径覆盖与旧安装位置兼容。
 
+实施者可在父 Spec 承诺不变时自行修订当前 Ticket 正文与评论、记录事实和理由，不需重新请求人类批准；父 Spec 仍是审查上位依据。需要 Spec 变更时，只暂停当前票及依赖它的后续任务：当前票保持 open、移出 `ready-for-agent` 并复用 `needs-info`，后续票由 open blocker 关系阻塞；同一 Spec 的独立票不冻结。人类决策与必要的 Spec 修订落地、当前 Ticket 对齐后重读再恢复原授权；整合者处理标签、暂停相关 worker 和恢复派发。
+
 每个新 Ticket 派新的 worker 并使用全新上下文，只实施指定或已授权派发的一个 Ticket，沿用设计 gate、TDD、双轴 review。规划保留真实依赖并指出合理并行与资源冲突，发布后停止；Ralph 默认串行，可显式选择 implement-spec-subagent-lqy。新入口可由承接授权的主流程派发，安全独立的小任务可共享 worktree，独立提交/滚动整合优先独立 worktree。worker 可在本票内做只读辅助；共享 worker 不操作 Git/index，独立 worker 可本地 commit。共享写入全部交回或暂停后，单一整合者对明确授权的单票/交付批次做有限双轴 review、完整验证及 Git/issue 收口后释放依赖；独立工作区可逐票滚动交付。记录门禁默认开启，尚未安装且未明确关闭时，在真实能力通过测试后由交付者在 review 前首次启用，新增记录与资产纳入同次交付；worker 仅交回就绪证据，不要求项目预先写授权标记。
 
 Ticket publisher 的 Parent 展示父 issue 标题与引用，识别子 Tickets 时兼容旧编号格式，不以父标题是否改名判断归属；既有 ready 子 Ticket 仍冻结 Git 合同。整组 ready 状态回读成功后，先独立评论、成功后关闭 publication gate；评论失败时 gate 保持 open。共享 GitHub adapter 优先从 origin（无 origin 时用唯一 remote）绑定目标，首次创建前核对可达性和仓库名，现有 producer 的 issue/API 调用显式定位该目标；fork 的默认上游与 `GH_REPO` 不改变目标。核对失败、目标歧义或响应不符时在创建前停止。
 
 ## 限制与剩余
 
-这是执行约定，不是强制调度器或锁服务。实际文件、共享资源和稳定快照仍需核查，不按模块名推定独立；只读辅助不扩大范围、不绕过 review 预算，不与其它流程消费同一批票。明确关闭的项目沿用原决定，尚无真实能力或业务测试未通过时暂缓首次安装；集成分支无 upstream、冲突或门禁失败时停止，保留现场。文件合同/加载与 publisher 回归不等于模型会遵循规划规则、真实业务代表性或上线验收，也不等于真实实施的端到端验收。
+这是执行约定，不是强制调度器或锁服务；已运行 worker 的暂停依赖协调与执行约定。暂停票留下脏现场时保留并报告，不能自动续做该票或强行换票；其他独立工作区不受影响，不宣称强制中止外层循环。实际文件、共享资源和稳定快照仍需核查，不按模块名推定独立；只读辅助不扩大范围、不绕过 review 预算，不与其它流程消费同一批票。明确关闭的项目沿用原决定，尚无真实能力或业务测试未通过时暂缓首次安装；集成分支无 upstream、冲突或门禁失败时停止，保留现场。文件合同/加载与 publisher 回归不等于模型会遵循规划规则、真实业务代表性或上线验收，也不等于真实实施的端到端验收。

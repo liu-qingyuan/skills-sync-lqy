@@ -6,7 +6,7 @@
 
 1. `git symbolic-ref --quiet --short HEAD` — 记录当前 attached branch；失败时停止。
 2. `git status --short` 和 `git log -n 5 --oneline` — 检查恢复状态并了解最近工作。
-3. 若存在未提交修改，能确定属于上一轮 Ticket 就继续该 Ticket；不能确定则停止。不得在 dirty worktree 领取新 Ticket。
+3. 若存在未提交修改，先确认归属并读取对应 Ticket 最新状态与 Spec 决策评论；仍可实施时才按下方 gate 继续原票。等待 Spec 决策时不得因脏现场自动续做；保留现场并说明工作区阻塞。不能确定归属则停止。不得在 dirty worktree 领取新 Ticket。
 
 # Backlog
 
@@ -58,11 +58,17 @@ worker 只领取 `Branch` 精确匹配当前 attached branch 的具体 Tickets�
 
 每个 issue 都要按 `$implement-lqy` 检查当前 issue 的 Mermaid Gate。来源 spec 的上级 Gate 不能替代当前 issue 的 Gate。
 
+## Spec 变更暂停
+
+按 `implement-lqy` 的“实施中调整”处理：Spec 内可修订当前 Ticket 并记录理由；需要 Spec 变更时，保持当前票 open、移除 `ready-for-agent` 并标记 `needs-info`，记录等待 Spec 决策的事项，结束本票实施。仅当前票及依赖它的后续任务暂停；独立 Ticket 可继续，后续按既有 open blocker 关系跳过，不冻结父 Spec 或创建新 publication gate。
+
+等待说明写入 issue 评论，不写进只接受引用的 `## Blocked by`。恢复前重读人类决策、当前 Spec 与 Ticket，必要修订未落地时不自行恢复就绪。工作区干净时可按既有选择规则继续其他可执行票；暂停票留有脏现场时保留并报告，不用 stash、reset 或新工作区绕行，也不伪造没有可领取任务的 completion token。这里结束的是本票实施，不是声称强制停止外层 Ralph。
+
 ## Review stop
 
 每个 Ticket 只允许一次 broad review（2 个只读 agents）和最多一次 focused closure（resume 同一 IDs）；reviewer 类型按 `docs/agents/agent-runtime.md` 的 `## Review` 选择，不限制 reviewer 轮数；review Agent 调用上限为 4，失败也计入。reviewer 禁止 GitNexus、index/graph 查询、嵌套 `Agent`、替代 reviewer、第三轮或“最终 review”。
 
-只有具备明确证据的 `Critical` / `High` findings 阻塞。修复必须是满足原验收的最小改动；`Medium`、`Low`、heuristic 和 optional hardening 写 follow-up，不继续调查。closure 只验证原 findings，不重扫完整 diff。blocking findings 关闭且门禁通过后立即 commit/push/close。
+只有具备明确证据的 `Critical` / `High` findings 阻塞。修复必须是满足已确认验收的最小改动；Spec 内已记录的 Ticket 修订不算越界。`Medium`、`Low`、heuristic 和 optional hardening 写 follow-up，不继续调查。closure 只验证原 findings，不重扫完整 diff。blocking findings 关闭且门禁通过后立即 commit/push/close。
 
 实现超出一个新上下文或 broad review 暴露大量跨模块 findings 时，提交绿色完整增量并停止；评论拆分建议，保持 issue open，将 `ready-for-agent` 替换为 `needs-triage`。不要用更多 reviewer、harness 或抽象强行收敛。
 
