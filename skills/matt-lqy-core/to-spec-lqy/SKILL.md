@@ -6,6 +6,8 @@ description: 把已有讨论整理为最小充分的 spec 并发布到项目 iss
 
 **最小充分**：综合已有讨论与代码事实，只写影响范围、取舍或验收的信息，不以篇幅或故事数量为目标。足够决策和验收就停止扩写；关键缺口先澄清，不重新访谈或补写未知事实。
 
+第一版先跑通已确认的核心路径，不为完整性补齐系统。范围以用户明确提出或经询问确认的需求为准；安全、鉴权、审核等新增要求，未确认默认不加，不写入方案、故事、决策或验收。
+
 issue tracker 和 triage 标签词汇表应该已经提供；如果没有，提示用户显式运行 `$setup-matt-pocock-skills-lqy`。
 
 issue 标题、正文、评论和完成摘要默认使用中文。labels、命令、路径、代码标识符、配置键和错误原文保留原 token。
@@ -20,7 +22,7 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 
 4. 按模板写父 spec，标题为 `Spec: <短标题>`，不是可直接实现的 Ticket。无内容的节写“无”或“不适用”，不凑模板。
 
-5. 在给出最终方案或发布前，按 `$codebase-design-lqy`、`$gitnexus` 和 `$simple` 审核并修订草稿，检查范围、假设、架构、依赖、契约与验证。最多启动一个只读 review agent，应用 `$simple`，只返回审查意见，不修改文件或实施。
+5. 在给出最终方案或发布前，按 `$codebase-design-lqy`、`$gitnexus` 和 `$simple` 审核并修订草稿，检查范围、假设、架构、依赖、契约与验证。审查只核对已确认范围：补回遗漏的已确认需求，删除无依据扩写；发现新增需求先讨论，不自行补进草稿。最多启动一个只读 review agent，应用 `$simple`，只返回审查意见，不修改文件或实施。
 
 6. 如果目标是 GitHub 且该 spec 将产生 Ralph `ready-for-agent` Tickets，使用已安装的 `ralph-plan-lqy` 建立 Git 契约。缺少该依赖时停止，不要自行解析 Markdown 或猜测 Git 状态。`<skills-root>` 是已安装 skills 的根目录，见 `docs/agents/agent-runtime.md`；缺少该文件时使用本 skill 实际所在目录的上一级。
 

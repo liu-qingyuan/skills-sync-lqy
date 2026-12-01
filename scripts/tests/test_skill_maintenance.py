@@ -37,7 +37,9 @@ class SkillContractTests(unittest.TestCase):
                          "严格使用这些术语——不要替换成", "请说**接缝**或**接口**",
                          "## 为可测试性设计", "不要在行为中创建", "## 关系",
                          "正好有一个 **Interface（接口）**", "相对于它的 **Interface（接口）**",
-                         "为维护者产生 **Locality（局部性）**"):
+                         "为维护者产生 **Locality（局部性）**", "第一版先跑通已确认的核心路径",
+                         "用户明确提出或经询问确认", "未确认默认不加", "鉴权",
+                         "只下沉已确认 Contract", "下沉已有复杂性，不是新增需求的授权"):
             self.assertIn(contract, skill)
         self.assertNotRegex(skill, r"10%|20%|坚决禁止.*链式调用")
 
@@ -214,12 +216,16 @@ class SkillContractTests(unittest.TestCase):
         spec = (CORE / "to-spec-lqy/SKILL.md").read_text()
         tickets = (CORE / "to-tickets-lqy/SKILL.md").read_text()
         for skill in (spec, tickets):
-            self.assertIn("最小充分", skill)
+            for contract in ("最小充分", "第一版先跑通已确认的核心路径",
+                             "用户明确提出或经询问确认", "未确认默认不加", "鉴权",
+                             "审查只核对已确认范围"):
+                self.assertIn(contract, skill)
         for contract in ("不以篇幅或故事数量为目标", "关键业务假设", "停止扩写"):
             self.assertIn(contract, spec)
         for removed in ("一份很长的编号用户故事列表", "这份用户故事列表应该非常广"):
             self.assertNotIn(removed, spec)
-        for contract in ("不按用户故事、章节或技术层机械拆票", "实际涉及的层", "不复制整份 spec"):
+        for contract in ("不按用户故事、章节或技术层机械拆票", "实际涉及的层", "不复制整份 spec",
+                         "不得把未确认的新要求包装成必要 prefactor、blocker 或验收条件"):
             self.assertIn(contract, tickets)
         for removed in ("贯穿每一层", "任何 prefactoring 都应该先完成"):
             self.assertNotIn(removed, tickets)
@@ -249,8 +255,12 @@ class SkillContractTests(unittest.TestCase):
 
     def test_grilling_uses_whole_frontier_and_fresh_fact_finding(self) -> None:
         skill = (CORE / "grilling-lqy/SKILL.md").read_text()
-        for contract in ("一轮问完整个前沿", "全新上下文", "不继承当前对话", "只有依赖它的下游问题"):
+        for contract in ("一轮问完整个前沿", "全新上下文", "不继承当前对话", "只有依赖它的下游问题",
+                         "第一版先跑通已确认的核心路径", "用户明确提出或经询问确认",
+                         "未确认默认不加", "鉴权", "不列成每次必问的清单",
+                         "当前范围内影响方案或验收的必要决策已确定"):
             self.assertIn(contract, skill)
+        self.assertNotIn("设计决策树所有分支都已走过", skill)
         self.assertNotIn("默认维持一次一个问题", skill)
         self.assertNotIn("不为每个事实强制创建 subagent", skill)
 
