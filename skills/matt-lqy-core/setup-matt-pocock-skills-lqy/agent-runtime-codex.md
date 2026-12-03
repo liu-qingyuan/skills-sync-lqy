@@ -32,7 +32,7 @@ python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
 - 嵌套保护：`RALPH_PLAN_WORKER=1` 表示当前进程已是 Ralph iteration。
 - 依赖：`ralph`（Open Ralph，需要 Bun）和 `codex` CLI。
 - runner 负责 worktree lock；不要再套其他 runner。
-- 权限：Ralph 默认 `--allow-all`，Codex worker 因此以 `--full-auto` 运行。这不提供额外隔离，只在可信 worktree 中运行。
+- 权限：Ralph 默认 `--allow-all`，Codex worker 因此以 `--dangerously-bypass-approvals-and-sandbox` 运行（跳过审批且不启用 Codex 沙箱）。这不提供额外隔离，只在可信 worktree 中运行。
 
 ## Review
 

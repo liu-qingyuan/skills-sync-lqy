@@ -47,10 +47,10 @@ worker 只领取 `Branch` 精确匹配当前 attached branch 的具体 Tickets�
 如果当前 branch 的所有具体 Tickets 都不可领取，只输出：
 
 ```text
-<ralph-finished-no-ready-issues/>
+<promise><ralph-finished-no-ready-issues/></promise>
 ```
 
-除此之外，任何情况下都不要输出、引用、解释或否定这个 completion token。处理了某个 issue，或当前 branch 仍有后续工作时，正常汇报结果即可，不要写“没有输出某个 completion token”。其他 branch 的 backlog 不阻止当前 worker 完成。
+除此之外，任何情况下都不要输出、引用、解释或否定这个 completion token（含 `<promise>` 外壳的整行）。处理了某个 issue，或当前 branch 仍有后续工作时，正常汇报结果即可，不要写“没有输出某个 completion token”。其他 branch 的 backlog 不阻止当前 worker 完成。
 
 # 实现
 

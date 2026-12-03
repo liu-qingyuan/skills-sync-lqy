@@ -275,7 +275,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                             json.dumps({"branch": branch, "outcome": "complete", "results": results}),
                             encoding="utf-8",
                         )
-                        print("<ralph-finished-no-ready-issues/>")
+                        print("<promise><ralph-finished-no-ready-issues/></promise>")
                         raise SystemExit(0)
 
                     slug = branch.replace("/", "-")
@@ -449,9 +449,9 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
         alpha_completion = self.run_worker(alpha_worktree, self.root / "alpha-complete.json")
         beta_completion = self.run_worker(beta_worktree, self.root / "beta-complete.json")
         self.assertEqual(0, alpha_completion.returncode, alpha_completion.stdout + alpha_completion.stderr)
-        self.assertEqual("<ralph-finished-no-ready-issues/>", alpha_completion.stdout.strip())
+        self.assertEqual("<promise><ralph-finished-no-ready-issues/></promise>", alpha_completion.stdout.strip())
         self.assertEqual(0, beta_completion.returncode, beta_completion.stdout + beta_completion.stderr)
-        self.assertEqual("<ralph-finished-no-ready-issues/>", beta_completion.stdout.strip())
+        self.assertEqual("<promise><ralph-finished-no-ready-issues/></promise>", beta_completion.stdout.strip())
 
         malformed = self.issue(40, alpha)
         malformed["body"] = str(malformed["body"]).replace(self.base_commit, "not-a-sha")
