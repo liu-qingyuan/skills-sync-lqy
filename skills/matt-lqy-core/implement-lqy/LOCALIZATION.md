@@ -13,3 +13,4 @@
 - Authorized Ralph worker may explicitly load this skill; Ralph alone schedules batches, without a new dispatch layer.
 - Design gate: invoke `$codebase-design-lqy` only when a Ticket changes Module, Interface, Seam, or knowledge ownership.
 - Enabled projects follow the shared Feature pointer and index/commit gate. The gate defaults on without prior setup or activation markers. After a real capability passes its business tests, the delivery owner enables it before review, including records and gate assets in that delivery without rerunning setup. Workers only hand off readiness/evidence; explicit opt-outs remain respected and unready projects defer installation. Freshness does not replace tests or review.
+- LQY anti-defensive coding: implement only user-visible Ticket behavior; validation status goes in the delivery comment, not code, README or product state.

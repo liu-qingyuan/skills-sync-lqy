@@ -68,7 +68,7 @@ worker 只领取 `Branch` 精确匹配当前 attached branch 的具体 Tickets�
 
 每个 Ticket 只允许一次 broad review（2 个只读 agents）和最多一次 focused closure（resume 同一 IDs）；reviewer 类型按 `docs/agents/agent-runtime.md` 的 `## Review` 选择，不限制 reviewer 轮数；review Agent 调用上限为 4，失败也计入。reviewer 禁止 GitNexus、index/graph 查询、嵌套 `Agent`、替代 reviewer、第三轮或“最终 review”。
 
-只有具备明确证据的 `Critical` / `High` findings 阻塞。修复必须是满足已确认验收的最小改动；Spec 内已记录的 Ticket 修订不算越界。`Medium`、`Low`、heuristic 和 optional hardening 写 follow-up，不继续调查。closure 只验证原 findings，不重扫完整 diff。blocking findings 关闭且门禁通过后立即 commit/push/close。
+只有具备明确证据的 `Critical` / `High` findings 阻塞；“缺少防御性检查、状态或校验”不算，除非能指出真实会发生的数据损坏或重复对外动作路径。修复必须是满足已确认验收的最小改动；Spec 内已记录的 Ticket 修订不算越界。`Medium`、`Low`、heuristic 和 optional hardening 写 follow-up，不继续调查。closure 只验证原 findings，不重扫完整 diff。blocking findings 关闭且门禁通过后立即 commit/push/close。
 
 实现超出一个新上下文或 broad review 暴露大量跨模块 findings 时，提交绿色完整增量并停止；评论拆分建议，保持 issue open，将 `ready-for-agent` 替换为 `needs-triage`。不要用更多 reviewer、harness 或抽象强行收敛。
 

@@ -37,6 +37,15 @@ description: 测试驱动开发与测试策略。用于 test-first 功能或 bug
 
 为下一个最重要行为重复 RED → GREEN → REFACTOR，直到当前验收完成。
 
+## 不写防御性代码
+
+只写当前行为需要的代码。防御代码是副作用：它增加维护面，掩盖真实错误，还会让项目停在“技术完成、真站没跑”。
+
+- 不为不会发生的场景加错误处理、fallback、guard 或校验；信任内部代码和框架保证，只在系统边界（用户输入、外部 API）校验。
+- 不用宽泛的 `try/except` / `catch` 或静默默认值吞掉错误；让错误直接抛出或明确呈现。
+- 不新增“未验证 / unknown”之类的状态、token 或版本校验，除非用户可见行为需要它。
+- 不为一次性操作建 helper 或抽象。复杂度以当前任务需要的最小量为准。
+
 ## 反模式
 
 不要先批量写测试再批量实现。这种 horizontal slice 会提前承诺 imagined behavior 和测试结构。使用 tracer bullet / vertical slice：一个行为、一个 RED/GREEN cycle、一次反馈。
@@ -45,5 +54,5 @@ description: 测试驱动开发与测试策略。用于 test-first 功能或 bug
 
 - 测试通过公开 Interface 保护当前行为或合同。
 - 测试层级足以发现当前风险，没有扩大到所有边缘情况。
-- 生产代码没有测试专用入口或 speculative feature。
+- 生产代码没有测试专用入口、speculative feature 或只服务假想场景的防御代码。
 - 聚焦测试与相关完整测试套件均已运行，或明确说明无法运行的原因。

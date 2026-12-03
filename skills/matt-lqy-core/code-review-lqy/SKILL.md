@@ -8,7 +8,7 @@ description: 从固定点（commit、branch、tag 或 merge-base）开始沿 Sta
 只审查当前 Ticket 或明确授权的交付批次相对 fixed point 的变更：
 
 - **Standards**：直接违反仓库规则或引入可观察回归。
-- **Spec**：遗漏、错误实现或超出来源 issue / spec。
+- **Spec**：遗漏、错误实现或超出来源 issue / spec。Spec finding 只针对用户可见行为的缺失或错误。“缺少某个防御性检查、状态或校验”不构成 `Critical` / `High`，除非能指出一条真实会发生（不是假想）的数据损坏或重复对外动作路径；多出来的防御代码属于超出 spec。
 
 不得增加第三审查轴或主动加载通用设计 smell checklist；架构问题只有在直接违反仓库 Standards 或来源 Spec，并有具体影响证据时才作为 finding。`$clean` 是 Broad Review 后的受限变换，不是新的审查轴，其发现不得追加为 reviewer findings。只读约束仅适用于 reviewer agents；主流程可以按步骤 3 和 4 修改工作区。
 

@@ -41,7 +41,7 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 
 </vertical-slice-rules>
 
-验收复用已有约束，仅补本票判据。按需注明输入代表性、验证与上线配置差异及未验证项；技术跑通不等于业务或上线验收，关键缺口先澄清。
+验收复用已有约束，只写本票用户可见的结果；关键缺口先澄清。不要把 spec 的“尚未真实跑过”说明或验证状态复制进 Ticket，也不要据此要求实现额外的状态、校验或 fallback。
 
 标出真实 **blocking edges**，不按编号或发布顺序制造依赖；没有 blocker 不等于可安全并发。
 
@@ -195,4 +195,3 @@ Work the **frontier**：任何 blocker 全部完成的 Ticket。对纯线性链�
 不写具体文件路径或代码；仅当 prototype 的状态机、schema、type shape 等比文字更精确时，内联决策片段并注明来源，不放 demo。
 
 Ralph 是默认批量入口；用户可显式选择 `$implement-spec-subagent-lqy` 处理安全独立的 frontier。发布后停止；提示用户选择单 Ticket、Ralph 或子 agent 实施，不自动实施或启动循环。
-</content>

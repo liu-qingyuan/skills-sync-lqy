@@ -14,7 +14,7 @@
     "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md",
     "skills/lqy-local/ralph-plan-lqy/tests/test_eligibility_gate.py"
   ],
-  "fingerprint": "sha256:38069259292605ca593bfc497563f3be536058c155ccabe7f0c7b66b38f7709d"
+  "fingerprint": "sha256:9ef9333852ba160f4bc449d6656bba04cf44f4e64a995c228b0d8370af8e072d"
 }
 ---
 
@@ -22,7 +22,7 @@
 
 ## 当前行为
 
-Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩写拆票。Spec 记录关键业务假设、验证输入的代表性及验证/拟上线配置差异；Ticket 引用相关约束，只覆盖目标涉及的层和真正需要的 prefactor，并在既有正文与验收中限定结论。技术验证通过不等于业务验收或可上线，未验证项明确保留；不强制每票真实采样或上线，不新增 section 或 publisher 字段。第一版优先以最简单方案跑通已确认核心路径；安全、鉴权、审核等新增要求须由用户提出或经询问确认，未确认不进入方案、Ticket 或验收。Spec/Ticket 的设计审查只核对已确认范围，不把未确认要求包装成必要 prefactor 或 blocker。真正使当前目标成立的必要条件应在最初相关讨论中说明具体依据；后续才发现则回到讨论，不自行加入或静默省略关键缺口。
+Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩写拆票。Spec 记录关键业务假设及其验证样本类型，尚未真实跑过的部分只在 Further Notes 末尾写一行；Ticket 引用相关约束，只覆盖目标涉及的层和真正需要的 prefactor，验收只写用户可见结果，不复制验证状态。验证状态不建模成产品状态、校验或文案；不强制每票真实采样或上线，不新增 section 或 publisher 字段。implement 与 tdd 不写只服务假想场景的 guard、fallback、宽泛 catch、静默默认值或“未验证/unknown”状态，只在系统边界校验；code-review 的 Spec finding 只针对用户可见行为，缺少防御性检查不构成 Critical/High，除非能指出真实的数据损坏或重复对外动作路径。第一版优先以最简单方案跑通已确认核心路径；安全、鉴权、审核等新增要求须由用户提出或经询问确认，未确认不进入方案、Ticket 或验收。Spec/Ticket 的设计审查只核对已确认范围，不把未确认要求包装成必要 prefactor 或 blocker。真正使当前目标成立的必要条件应在最初相关讨论中说明具体依据；后续才发现则回到讨论，不自行加入或静默省略关键缺口。
 
 Spec 与 Ticket 的常规任务包含发布，写作、范围、批准、Git 契约、发布与恢复规则均留在各自 `SKILL.md`，不额外跳转必经发布文档。实施按角色区分：主入口保留 Spec/Ticket 权限、暂停/恢复、worker 写入限制和过大停止；受委派 worker 只交回聚焦证据，不负责最终交付，不必读取交付细则。单票直用、未另设整合者的 Ralph worker 及整合者属于交付者，在正式 review 前读取 `implement-lqy/DELIVERY.md`；并行入口只复用其中的 Feature 章节，不重复交付。主入口名称、调用 metadata、模板和 publisher 协议不变；不新增 skill 或运行时层。加载结构见[架构说明](../architecture/skill-loading.md)。
 

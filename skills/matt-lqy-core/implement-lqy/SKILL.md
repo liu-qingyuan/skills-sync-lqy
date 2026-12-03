@@ -7,6 +7,10 @@ description: "实现一个指定或已授权派发的 Ticket，遵循公开 Seam
 
 实现前满足当前 Ticket 的 `$mermaid-gate-lqy`。Ticket 改变 Module、Interface、Seam 或知识归属时，先使用 `$codebase-design-lqy`；否则不要为了流程加载完整设计审查。尽可能在商定接缝处读取并执行 `tdd-lqy` 的 `SKILL.md`；沿用 spec 中已确认的 Seam，只有真实歧义才询问。实现中运行聚焦测试，完成后运行相关完整测试套件；同 worktree 并行时，worker 只跑互不干扰的聚焦测试，完整套件与共享构建由整合者统一执行。
 
+## 不写防御性代码
+
+只实现 Ticket 要求的用户可见行为。不为假想场景加 guard、fallback、`try/except`、token/版本校验或“未验证 / unknown”状态；只在系统边界（用户输入、外部 API）校验，内部代码和框架保证直接信任，错误直接抛出或明确呈现。原因：防御代码是副作用，会增加维护面、掩盖真实错误，并让项目停在“技术完成、真站没跑”。验证状态写在交付评论里，不写进代码、README 或产品状态。
+
 ## 实施中调整
 
 有关联父 Spec 时，先读取完整正文和相关决策评论，以其目标、范围、Contract、验收和已确认取舍为上位依据。按承诺是否改变判断影响，不以“没有编辑 Spec 文字”为准；无父 Spec 时沿用用户已授权范围，不补造 Spec。
