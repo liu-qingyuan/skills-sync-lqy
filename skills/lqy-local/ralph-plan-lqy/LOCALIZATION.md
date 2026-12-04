@@ -10,6 +10,7 @@
 - Spec Git resolver：`scripts/resolve_spec_git.py`，显式输入优先，否则从 `--repo` 所在 attached worktree branch/remote upstream 解析父 spec contract，detached 或无 remote upstream 时回退 remote default，并在发布前拒绝 branch collision
 - Workspace provision：`scripts/provision_workspace.py`，按 exact branch 创建或复用 worktree，继承共享 Git config/ignore rules，并只为 ignored/untracked `.codex/config.toml` 提供拒绝覆盖与 symlink 的 local-config allowlist
 - Dirty recovery：producer agent 完成并提交可确认的改动后重试；意图不明才询问，禁止绕过 gate
+- Claude Code 结束信号：`scripts/claude_stream_worker.py` 经 `RALPH_CLAUDE_BINARY` 包装 `claude`。Open Ralph 默认流式（`stream-json`），只比较原始输出最后一行；包装器原样转发流，并在末尾补上最终回答的最后一行，使 `<promise>` 完成 token 可被识别
 - Worker lock：`scripts/run_locked_ralph.py`，在 Ralph 生命周期内持有每个 worktree 的 `.ralph/worker.lock`
 - 端到端验证：`tests/test_branch_workflow_e2e.py` 使用临时 bare remote、两个真实 worktrees 和 `gh` stub 验证 branch-local selection、锁隔离、`.ralph/`/dirty state 隔离、commits/upstream pushes、completion 与契约错误
 - Backlog policy：完全忽略 assignees，不使用 assignee claim；PR 不进入 Ralph issue backlog；完成后不自动清理 branch/worktree

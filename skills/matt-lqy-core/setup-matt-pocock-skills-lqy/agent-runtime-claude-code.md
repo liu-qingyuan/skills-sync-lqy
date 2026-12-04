@@ -20,6 +20,7 @@ python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
   --worktree . \
   -- \
   env RALPH_PLAN_WORKER=1 \
+    RALPH_CLAUDE_BINARY=<skills-root>/ralph-plan-lqy/scripts/claude_stream_worker.py \
   ralph \
     --agent claude-code \
     --completion-promise "<ralph-finished-no-ready-issues/>" \
@@ -31,6 +32,7 @@ python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
 
 - 嵌套保护：`RALPH_PLAN_WORKER=1` 表示当前进程已是 Ralph iteration。
 - 依赖：`ralph`（Open Ralph，需要 Bun）和 `claude` CLI。
+- 结束信号：Open Ralph 只比较 worker 原始输出的最后一行，流式输出时那一行是 JSON 记录；`RALPH_CLAUDE_BINARY` 指向的 `claude_stream_worker.py` 原样转发流并在末尾补上最终回答的最后一行。去掉它，没有可领 Ticket 时循环会空转到 `--max-iterations`。
 - runner 负责 worktree lock；不要再套其他 runner。
 - 权限：Ralph 默认 `--allow-all`，Claude Code worker 因此以 `--dangerously-skip-permissions` 运行；无人值守循环无法回答权限提示。这不提供 sandbox，只在可信 worktree 中运行。
 
