@@ -77,6 +77,11 @@ class SkillContractTests(unittest.TestCase):
         metadata = yaml.safe_load((path / "agents/openai.yaml").read_text())
         self.assertFalse(metadata["policy"]["allow_implicit_invocation"])
 
+    def test_subagent_entry_ships_on_demand_shared_worktree_rules(self) -> None:
+        path = CORE / "implement-spec-subagent-lqy"
+        self.assertIn("](SHARED-WORKTREE.md)", (path / "SKILL.md").read_text())
+        self.assertTrue((path / "SHARED-WORKTREE.md").is_file())
+
     def test_github_tracker_documents_preserve_machine_commands(self) -> None:
         for path in (
             CORE / "setup-matt-pocock-skills-lqy/issue-tracker-github.md",

@@ -1,6 +1,6 @@
 # Spec 实施入口
 
-Ralph 默认不变；子 agent 入口复用 Spec/Tickets，每个 Ticket 派新的实施 agent 并使用全新上下文，根据项目约定与实际风险选择共享工作区或独立 worktree。单一整合者收口，共享写入暂停后验证同一快照。不新增调度平台、配置模式或 Git 字段。
+Ralph 默认不变；子 agent 入口复用 Spec/Tickets，每个 Ticket 派新的实施 agent 并使用全新上下文，首次派发前由用户选择工作区模式（自动当前分支、自动新分支、全部独立 worktree），自动模式按实际风险决定共享或独立。单一整合者收口，共享写入暂停后验证同一快照。不新增调度平台、配置模式或 Git 字段。
 
 Spec 是目标、范围、Contract、验收与已确认取舍的上位依据；Ticket 可在这些承诺不变时由实施者补充或修订，并在当前 issue 记录原因。需要 Spec 变更时，只暂停当前 Ticket 与依赖它的后续任务，同一 Spec 的独立任务不冻结。当前票保持 open、移除 `ready-for-agent` 并使用已有 `needs-info`；后续票通过既有 open blocker 关系不可领取，不新增标签、Git 字段或暂停服务。人类决策与必要的 Spec 修订落地、Ticket 对齐后，才恢复既有实施授权。
 
