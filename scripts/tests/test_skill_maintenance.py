@@ -145,6 +145,28 @@ class SkillContractTests(unittest.TestCase):
             self.assertTrue((project / ".feature-docs/tool.py").is_file())
             self.assertEqual(record.read_bytes(), before)
 
+    def test_installed_skill_sync_leaves_symlinked_installs_alone(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="project sync ") as directory:
+            project = Path(directory)
+            skills = project / ".agents/skills"
+            target = project / "checkout/arch-check"
+            target.mkdir(parents=True)
+            (target / "SKILL.md").write_text("---\nname: arch-check\ndescription: linked checkout\n---\n")
+            (skills).mkdir(parents=True)
+            (skills / "arch-check").symlink_to(target)
+            copied = skills / "simple"
+            copied.mkdir()
+            (copied / "SKILL.md").write_text("---\nname: simple\ndescription: old installed version\n---\n")
+            result = subprocess.run([sys.executable, str(ROOT / "scripts/sync_installed_project_skills.py"),
+                                     "--source", str(ROOT), str(project)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("arch-check (symlink to", result.stdout)
+            self.assertTrue((skills / "arch-check").is_symlink())
+            self.assertIn("linked checkout", (target / "SKILL.md").read_text())
+            self.assertEqual((copied / "SKILL.md").read_bytes(),
+                             next(ROOT.glob("skills/*/simple/SKILL.md")).read_bytes())
+            self.assertEqual([], list(skills.glob(".*.sync-tmp")))
+
     def test_glossary_is_the_single_root_source(self) -> None:
         self.assertTrue((ROOT / "GLOSSARY.md").is_file())
         self.assertFalse((ROOT / "CONTEXT.md").exists())

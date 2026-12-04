@@ -147,6 +147,9 @@ def main() -> int:
         if source is None:
             skipped.append(f"{name} (no matching installable source)")
             continue
+        if destination.is_symlink():
+            skipped.append(f"{name} (symlink to {destination.readlink()}; follows its target)")
+            continue
 
         valid, message = validate_skill_dir(source)
         if not valid:
