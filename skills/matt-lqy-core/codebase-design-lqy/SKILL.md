@@ -105,3 +105,4 @@ description: 用于设计深模块的共享词汇。用于用户想设计或改�
 - **审查现有设计** — 读取 [DESIGN-REVIEW.md](DESIGN-REVIEW.md)，只检查与当前改动有关且有具体证据的 Red Flags。
 - **根据依赖关系深化一组模块** — 读取 [DEEPENING.md](DEEPENING.md)：依赖类别、接缝纪律，以及“替换而非叠加”的测试策略。
 - **探索替代接口** — 读取 [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md)：启动并行 sub-agent，用几种明显不同的方式设计接口，然后从深度、局部性和接缝位置上比较。
+- **决定进程、服务、包、懒加载或部署切分** — 读取 [PACKAGING.md](PACKAGING.md)：先定 Module，再按通信量选择运行单元的切分点。
