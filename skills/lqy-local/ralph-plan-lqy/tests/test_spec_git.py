@@ -13,7 +13,7 @@ RESOLVER = SKILL_DIR / "scripts" / "resolve_spec_git.py"
 
 
 def run(*args: str, cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
+    result = subprocess.run(args, cwd=cwd, text=True, encoding="utf-8", capture_output=True)
     if check and result.returncode != 0:
         raise AssertionError(result.stdout + result.stderr)
     return result
@@ -41,7 +41,7 @@ class SpecGitResolverCliTests(unittest.TestCase):
     def resolve(self, *args: str, repo: Path | None = None) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(RESOLVER), "--repo", str(repo or self.repo), *args],
-            text=True,
+            text=True, encoding="utf-8",
             capture_output=True,
         )
 

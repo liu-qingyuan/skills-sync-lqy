@@ -41,4 +41,6 @@ python3 <setup-skill>/scripts/feature_docs.py --repo <project> install --scope '
 
 `install --scope` 只追加范围；从新版 setup 工具执行 `install` 升级，保留范围与业务页。记录不放 `.agents/skills/`；门禁资产随项目提交，不忽略。clone 后 `./.feature-docs/run install` 恢复 hooks。
 
+Windows：上面的 `python3` 换成 `python`；`./.feature-docs/run` 是 `/bin/sh` 脚本，在 Git Bash 里运行（PowerShell 不能直接执行）。hooks 由 Git for Windows 自带的 sh 运行；文件系统不记录可执行位，`install` 会把门禁资产以 `+x` 暂存，保证其他平台 clone 后可执行。
+
 只保证声明范围的引用、归属和版本绑定，不判断散文真假、执行业务测试或硬限制 issue 关闭；hooks 可绕过。受管链接拒绝，无关链接不展开，Git 忽略的未跟踪文件不受管。退出码 `0/1/2`：一致/缺失过期冲突/调用环境错误；check 只读。

@@ -10,6 +10,23 @@ import unittest
 from pathlib import Path
 
 
+def make_executable(path: Path) -> None:
+    """chmod +x; on Windows give an extensionless stub a setuptools `.exe` launcher instead."""
+    if os.name != "nt" or path.suffix:
+        path.chmod(0o755)
+        return
+    import shutil
+    import setuptools
+
+    source = path.read_text(encoding="utf-8")
+    if source.startswith("#!"):
+        source = source.split("\n", 1)[1]
+    # `-X utf8` makes the stub print UTF-8 like the real gh and git do.
+    path.with_name(path.name + "-script.py").write_text(f'#!"{sys.executable}" -X utf8\n{source}', encoding="utf-8")
+    shutil.copyfile(Path(setuptools.__file__).with_name("cli-64.exe"), path.with_name(path.name + ".exe"))
+    path.unlink()
+
+
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 WORKER = SKILL_ROOT / "scripts" / "claude_stream_worker.py"
 CLAUDE_RUNTIME = SKILL_ROOT.parents[1] / "matt-lqy-core" / "setup-matt-pocock-skills-lqy" / "agent-runtime-claude-code.md"
@@ -36,11 +53,11 @@ class ClaudeStreamWorkerTests(unittest.TestCase):
             f"sys.exit({exit_code})\n",
             encoding="utf-8",
         )
-        fake.chmod(0o755)
+        make_executable(fake)
         env = {**os.environ, "RALPH_PLAN_CLAUDE": str(fake)}
         result = subprocess.run(
             [sys.executable, str(WORKER), "-p", "prompt", "--output-format", "stream-json"],
-            capture_output=True, text=True, env=env, check=False,
+            capture_output=True, text=True, encoding="utf-8", env=env, check=False,
         )
         return result, args_file
 
@@ -54,7 +71,7 @@ class ClaudeStreamWorkerTests(unittest.TestCase):
         self.assertEqual(0, result.returncode)
         self.assertTrue(result.stdout.startswith("".join(r + "\n" for r in records)))
         self.assertEqual(TOKEN, last_non_empty_line(result.stdout))
-        self.assertEqual(["-p", "prompt", "--output-format", "stream-json"], json.loads(args_file.read_text()))
+        self.assertEqual(["-p", "prompt", "--output-format", "stream-json"], json.loads(args_file.read_text(encoding="utf-8")))
 
     def test_without_result_record_output_is_unchanged_and_exit_code_kept(self) -> None:
         records = [json.dumps({"type": "assistant", "message": "partial"}), "not json"]

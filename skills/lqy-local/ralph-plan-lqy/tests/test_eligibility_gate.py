@@ -10,6 +10,23 @@ import unittest
 from pathlib import Path
 
 
+def make_executable(path: Path) -> None:
+    """chmod +x; on Windows give an extensionless stub a setuptools `.exe` launcher instead."""
+    if os.name != "nt" or path.suffix:
+        path.chmod(0o755)
+        return
+    import shutil
+    import setuptools
+
+    source = path.read_text(encoding="utf-8")
+    if source.startswith("#!"):
+        source = source.split("\n", 1)[1]
+    # `-X utf8` makes the stub print UTF-8 like the real gh and git do.
+    path.with_name(path.name + "-script.py").write_text(f'#!"{sys.executable}" -X utf8\n{source}', encoding="utf-8")
+    shutil.copyfile(Path(setuptools.__file__).with_name("cli-64.exe"), path.with_name(path.name + ".exe"))
+    path.unlink()
+
+
 SKILL_DIR = Path(__file__).resolve().parents[1]
 GATE = SKILL_DIR / "scripts" / "check_ready_issue_unblocked.py"
 CONTRACT_VALIDATOR = SKILL_DIR / "scripts" / "git_contract.py"
@@ -61,7 +78,7 @@ class EligibilityGateCliTests(unittest.TestCase):
             input=body,
             check=False,
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8",
         )
 
     def test_shared_contract_cli_outputs_structured_contract(self) -> None:
@@ -153,8 +170,8 @@ class EligibilityGateCliTests(unittest.TestCase):
                 "raise SystemExit(1)\n",
                 encoding="utf-8",
             )
-            gh.chmod(0o755)
-            git.chmod(0o755)
+            make_executable(gh)
+            make_executable(git)
             env = os.environ.copy()
             env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
             env["TEST_CURRENT_BRANCH"] = current_branch
@@ -166,7 +183,7 @@ class EligibilityGateCliTests(unittest.TestCase):
                 [sys.executable, str(GATE), str(number)],
                 check=False,
                 capture_output=True,
-                text=True,
+                text=True, encoding="utf-8",
                 env=env,
             )
 

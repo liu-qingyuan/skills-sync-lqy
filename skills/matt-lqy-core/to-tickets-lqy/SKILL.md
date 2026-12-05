@@ -118,7 +118,7 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 }
 ```
 
-运行 publisher（`<skills-root>` 是已安装 skills 的根目录，见 `docs/agents/agent-runtime.md`；缺少该文件时使用本 skill 实际所在目录的上一级）：
+运行 publisher（`<skills-root>` 是已安装 skills 的根目录，见 `docs/agents/agent-runtime.md`；缺少该文件时使用本 skill 实际所在目录的上一级；Windows 上 `python3` 换成 `python`）：
 
 ```bash
 python3 <skills-root>/to-tickets-lqy/scripts/publish_ticket_set.py \

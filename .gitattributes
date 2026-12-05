@@ -1,0 +1,3 @@
+# Scripts keep LF on every checkout: `/bin/sh` cannot run a CRLF script, even in Git Bash on Windows.
+*.sh text eol=lf
+skills/**/scripts/* text eol=lf

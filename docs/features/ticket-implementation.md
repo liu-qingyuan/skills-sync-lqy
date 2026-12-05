@@ -14,7 +14,7 @@
     "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md",
     "skills/lqy-local/ralph-plan-lqy/tests/test_eligibility_gate.py"
   ],
-  "fingerprint": "sha256:9c06279d1426b97062e4a7ce275527869ae74a7c6cda0eabc47b2914be500c95"
+  "fingerprint": "sha256:605e3f1f9cedffb8f96c760d8f10091b5112ee7a6f07faebb712a177602c9803"
 }
 ---
 
@@ -26,7 +26,7 @@ Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩
 
 Spec 与 Ticket 的常规任务包含发布，写作、范围、批准、Git 契约、发布与恢复规则均留在各自 `SKILL.md`，不额外跳转必经发布文档。实施按角色区分：主入口保留 Spec/Ticket 权限、暂停/恢复、worker 写入限制和过大停止；受委派 worker 只交回聚焦证据，不负责最终交付，不必读取交付细则。单票直用、未另设整合者的 Ralph worker 及整合者属于交付者，在正式 review 前读取 `implement-lqy/DELIVERY.md`；并行入口只复用其中的 Feature 章节，不重复交付。主入口名称、调用 metadata、模板和 publisher 协议不变；不新增 skill 或运行时层。加载结构见[架构说明](../architecture/skill-loading.md)。
 
-项目执行遵循 setup 记录的 `docs/agents/agent-runtime.md`，Ralph worker 与 review 绑定同一 runtime。reviewer 自身不设轮数限制，整个 review 仍最多调用四次 Agent。发布脚本从所安装 skill 的同级位置定位共享 producer adapter，保留显式路径覆盖与旧安装位置兼容。
+项目执行遵循 setup 记录的 `docs/agents/agent-runtime.md`，Ralph worker 与 review 绑定同一 runtime。reviewer 自身不设轮数限制，整个 review 仍最多调用四次 Agent。发布脚本从所安装 skill 的同级位置定位共享 producer adapter，保留显式路径覆盖与旧安装位置兼容。发布脚本与 adapter 在所有平台以 UTF-8 读写标准流和 `git`/`gh` 输出；Windows 上命令用 `python` 代替 `python3`。
 
 实施者可在父 Spec 承诺不变时自行修订当前 Ticket 正文与评论、记录事实和理由，不需重新请求人类批准；父 Spec 仍是审查上位依据。需要 Spec 变更时，只暂停当前票及依赖它的后续任务：当前票保持 open、移出 `ready-for-agent` 并复用 `needs-info`，后续票由 open blocker 关系阻塞；同一 Spec 的独立票不冻结。人类决策与必要的 Spec 修订落地、当前 Ticket 对齐后重读再恢复原授权；整合者处理标签、暂停相关 worker 和恢复派发。
 

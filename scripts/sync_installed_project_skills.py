@@ -20,7 +20,7 @@ DEFAULT_CACHE_DIR = Path.home() / ".cache" / "skills-sync-lqy"
 
 
 def run(command: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    return subprocess.run(command, cwd=cwd, text=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
 def fail(message: str) -> None:
@@ -184,4 +184,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # Pipes otherwise use the Windows ANSI code page.
     raise SystemExit(main())

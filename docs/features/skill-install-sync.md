@@ -5,7 +5,7 @@
     "setup",
     "scripts/tests/test_skill_maintenance.py"
   ],
-  "fingerprint": "sha256:47132868903a9f25963024e035995f166f70eed3c6a4b95b6e0d3a4d7eae0d44"
+  "fingerprint": "sha256:97b1a46eb3e9890494fd17099ae09d13ed97ae4f50c0098e76ab73ea0fe3f3e0"
 }
 ---
 
@@ -17,4 +17,4 @@
 
 ## 限制与剩余
 
-不合并已安装 skill 的本地定制、不新增未安装 skill、不自动移除已退役 skill、不自动更新项目工具或复核业务事实。
+不合并已安装 skill 的本地定制、不新增未安装 skill、不自动移除已退役 skill、不自动更新项目工具或复核业务事实。Windows 无符号链接权限时跳过链接安装用例。

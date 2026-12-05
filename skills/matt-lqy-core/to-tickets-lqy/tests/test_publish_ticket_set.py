@@ -11,6 +11,23 @@ import unittest
 from pathlib import Path
 
 
+def make_executable(path: Path) -> None:
+    """chmod +x; on Windows give an extensionless stub a setuptools `.exe` launcher instead."""
+    if os.name != "nt" or path.suffix:
+        path.chmod(0o755)
+        return
+    import shutil
+    import setuptools
+
+    source = path.read_text(encoding="utf-8")
+    if source.startswith("#!"):
+        source = source.split("\n", 1)[1]
+    # `-X utf8` makes the stub print UTF-8 like the real gh and git do.
+    path.with_name(path.name + "-script.py").write_text(f'#!"{sys.executable}" -X utf8\n{source}', encoding="utf-8")
+    shutil.copyfile(Path(setuptools.__file__).with_name("cli-64.exe"), path.with_name(path.name + ".exe"))
+    path.unlink()
+
+
 SKILL_DIR = Path(__file__).resolve().parents[1]
 PUBLISHER = SKILL_DIR / "scripts" / "publish_ticket_set.py"
 REAL_CONTRACT_VALIDATOR = (
@@ -131,12 +148,12 @@ class PublishTicketSetCliTests(unittest.TestCase):
             "if os.environ.get('TEST_MALFORMED_PROVISION'):\n"
             "    print('{}')\n"
             "    raise SystemExit(0)\n"
-            "json.dump({'branch': 'main', 'path': '/tmp/project', 'head': '"
+            "json.dump({'branch': 'main', 'path': ('C:/tmp/project' if os.name == 'nt' else '/tmp/project'), 'head': '"
             + BASE_COMMIT
             + "', 'upstream': 'origin/main'}, sys.stdout)\n",
             encoding="utf-8",
         )
-        provisioner.chmod(0o755)
+        make_executable(provisioner)
 
         bin_dir = self.root / "bin"
         bin_dir.mkdir()
@@ -160,19 +177,19 @@ class PublishTicketSetCliTests(unittest.TestCase):
             "    handle.write('gh ' + json.dumps(args) + '\\n')\n"
             "issue_dir = pathlib.Path(os.environ['TEST_ISSUE_DIR'])\n"
             "labels_file = issue_dir / 'labels.json'\n"
-            "labels = json.loads(labels_file.read_text()) if labels_file.exists() else {}\n"
+            "labels = json.loads(labels_file.read_text(encoding='utf-8')) if labels_file.exists() else {}\n"
             "def issue_data(number):\n"
             "    if number == 1:\n"
-            "        body = pathlib.Path(os.environ['TEST_PARENT_BODY']).read_text()\n"
+            "        body = pathlib.Path(os.environ['TEST_PARENT_BODY']).read_text(encoding='utf-8')\n"
             "        title = os.environ.get('TEST_PARENT_TITLE', 'Spec: Parent')\n"
             "        return {'number': 1, 'title': title, 'body': body, "
             "'state': 'OPEN', 'labels': [{'name': 'ready-for-agent'}]}\n"
             "    if number == 99:\n"
-            "        body = pathlib.Path(os.environ['TEST_EXTERNAL_BODY']).read_text()\n"
+            "        body = pathlib.Path(os.environ['TEST_EXTERNAL_BODY']).read_text(encoding='utf-8')\n"
             "        title = os.environ.get('TEST_EXTERNAL_TITLE', 'Existing blocker')\n"
             "        return {'number': 99, 'title': title, 'body': body, "
             "'state': 'OPEN', 'labels': [{'name': 'ready-for-agent'}]}\n"
-            "    record = json.loads((issue_dir / f'{number}.json').read_text())\n"
+            "    record = json.loads((issue_dir / f'{number}.json').read_text(encoding='utf-8'))\n"
             "    record['labels'] = [{'name': value} for value in labels.get(str(number), [])]\n"
             "    if os.environ.get('TEST_MUTATE_READBACK') == str(number):\n"
             "        record['body'] += '\\n\\n## Changed\\n\\nRemote mutation.\\n'\n"
@@ -198,7 +215,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
             "        raise SystemExit(1)\n"
             "    title = args[args.index('--title') + 1]\n"
             "    body_file = pathlib.Path(args[args.index('--body-file') + 1])\n"
-            "    record = {'number': number, 'title': title, 'body': body_file.read_text(), 'state': 'OPEN'}\n"
+            "    record = {'number': number, 'title': title, 'body': body_file.read_text(encoding='utf-8'), 'state': 'OPEN'}\n"
             "    (issue_dir / f'{number}.json').write_text(json.dumps(record))\n"
             "    print(f'https://github.com/example/project/issues/{number}')\n"
             "elif args[:2] == ['issue', 'edit']:\n"
@@ -230,7 +247,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
             "        raise SystemExit(2)\n"
             "    number = int(args[2])\n"
             "    record_path = issue_dir / f'{number}.json'\n"
-            "    record = json.loads(record_path.read_text())\n"
+            "    record = json.loads(record_path.read_text(encoding='utf-8'))\n"
             "    record['state'] = 'CLOSED'\n"
             "    record_path.write_text(json.dumps(record))\n"
             "else:\n"
@@ -238,7 +255,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
             "    raise SystemExit(2)\n",
             encoding="utf-8",
         )
-        gh.chmod(0o755)
+        make_executable(gh)
         self.env = os.environ.copy()
         self.env["PATH"] = f"{bin_dir}{os.pathsep}{self.env['PATH']}"
         self.env["RALPH_PLAN_SKILL_DIR"] = str(self.skill_dir)
@@ -284,7 +301,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
                 str(self.manifest),
                 *extra_args,
             ],
-            text=True,
+            text=True, encoding="utf-8",
             capture_output=True,
             env=self.env,
             cwd=self.outside,

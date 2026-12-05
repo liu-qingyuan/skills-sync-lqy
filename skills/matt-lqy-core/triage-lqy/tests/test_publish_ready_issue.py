@@ -11,6 +11,23 @@ import unittest
 from pathlib import Path
 
 
+def make_executable(path: Path) -> None:
+    """chmod +x; on Windows give an extensionless stub a setuptools `.exe` launcher instead."""
+    if os.name != "nt" or path.suffix:
+        path.chmod(0o755)
+        return
+    import shutil
+    import setuptools
+
+    source = path.read_text(encoding="utf-8")
+    if source.startswith("#!"):
+        source = source.split("\n", 1)[1]
+    # `-X utf8` makes the stub print UTF-8 like the real gh and git do.
+    path.with_name(path.name + "-script.py").write_text(f'#!"{sys.executable}" -X utf8\n{source}', encoding="utf-8")
+    shutil.copyfile(Path(setuptools.__file__).with_name("cli-64.exe"), path.with_name(path.name + ".exe"))
+    path.unlink()
+
+
 SKILL_DIR = Path(__file__).resolve().parents[1]
 PUBLISHER = SKILL_DIR / "scripts" / "publish_ready_issue.py"
 BASE_COMMIT = "02b192be4d60ed1f57f27231b7e1d0b31fb5eec2"
@@ -107,7 +124,7 @@ class PublishReadyIssueCliTests(unittest.TestCase):
             f"json.dump({{'branch': branch, 'base_branch': base, 'base_commit': '{BASE_COMMIT}'}}, sys.stdout)\n",
             encoding="utf-8",
         )
-        resolver.chmod(0o755)
+        make_executable(resolver)
         validator = scripts_dir / "git_contract.py"
         real_validator = (
             Path(__file__).resolve().parents[3]
@@ -127,10 +144,10 @@ class PublishReadyIssueCliTests(unittest.TestCase):
             "    print('PROVISION ERROR: requested failure', file=sys.stderr)\n"
             "    raise SystemExit(3)\n"
             "branch = os.environ.get('TEST_EXPECTED_BRANCH', 'main')\n"
-            f"json.dump({{'path': '/tmp/project', 'branch': branch, 'head': '{BASE_COMMIT}', 'upstream': 'origin/' + branch}}, sys.stdout)\n",
+            f"json.dump({{'path': ('C:/tmp/project' if os.name == 'nt' else '/tmp/project'), 'branch': branch, 'head': '{BASE_COMMIT}', 'upstream': 'origin/' + branch}}, sys.stdout)\n",
             encoding="utf-8",
         )
-        provisioner.chmod(0o755)
+        make_executable(provisioner)
 
         bin_dir = self.root / "bin"
         bin_dir.mkdir()
@@ -152,7 +169,7 @@ class PublishReadyIssueCliTests(unittest.TestCase):
             "    print(f'wrong gh cwd: {pathlib.Path.cwd()}', file=sys.stderr)\n"
             "    raise SystemExit(2)\n"
             "state_path = pathlib.Path(os.environ['TEST_STATE_FILE'])\n"
-            "state = json.loads(state_path.read_text())\n"
+            "state = json.loads(state_path.read_text(encoding='utf-8'))\n"
             "log = pathlib.Path(os.environ['TEST_EVENT_LOG'])\n"
             "with log.open('a') as handle:\n"
             "    handle.write('gh ' + json.dumps(args) + '\\n')\n"
@@ -171,7 +188,7 @@ class PublishReadyIssueCliTests(unittest.TestCase):
             "    print(json.dumps(issue_payload()))\n"
             "elif args[:2] == ['issue', 'edit']:\n"
             "    if '--body-file' in args:\n"
-            "        state['body'] = pathlib.Path(args[args.index('--body-file') + 1]).read_text()\n"
+            "        state['body'] = pathlib.Path(args[args.index('--body-file') + 1]).read_text(encoding='utf-8')\n"
             "    elif '--add-label' in args:\n"
             "        value = args[args.index('--add-label') + 1]\n"
             "        if os.environ.get('TEST_FAIL_READY_LABEL') and value == 'ready-for-agent':\n"
@@ -185,13 +202,13 @@ class PublishReadyIssueCliTests(unittest.TestCase):
             "        print('unexpected edit', file=sys.stderr); raise SystemExit(2)\n"
             "    save()\n"
             "elif args[:2] == ['issue', 'comment']:\n"
-            "    state['comments'].append(pathlib.Path(args[args.index('--body-file') + 1]).read_text())\n"
+            "    state['comments'].append(pathlib.Path(args[args.index('--body-file') + 1]).read_text(encoding='utf-8'))\n"
             "    save()\n"
             "else:\n"
             "    print(f'unexpected gh argv: {args}', file=sys.stderr); raise SystemExit(2)\n",
             encoding="utf-8",
         )
-        gh.chmod(0o755)
+        make_executable(gh)
 
         self.env = os.environ.copy()
         self.env["PATH"] = f"{bin_dir}{os.pathsep}{self.env['PATH']}"
@@ -213,7 +230,7 @@ class PublishReadyIssueCliTests(unittest.TestCase):
                 os.path.relpath(self.brief_file, self.outside),
                 *extra_args,
             ],
-            text=True,
+            text=True, encoding="utf-8",
             capture_output=True,
             env=self.env,
             cwd=self.outside,
@@ -270,7 +287,7 @@ class PublishReadyIssueCliTests(unittest.TestCase):
         self.assertFalse(any("assignee" in event for event in events))
         output = json.loads(result.stdout)
         self.assertEqual("main", output["contract"]["branch"])
-        self.assertEqual("/tmp/project", output["workspace"]["path"])
+        self.assertEqual(("C:/tmp/project" if os.name == "nt" else "/tmp/project"), output["workspace"]["path"])
 
     def test_provision_failure_does_not_modify_or_publish_the_issue(self) -> None:
         original = self.state()

@@ -11,6 +11,23 @@ import unittest
 from pathlib import Path
 
 
+def make_executable(path: Path) -> None:
+    """chmod +x; on Windows give an extensionless stub a setuptools `.exe` launcher instead."""
+    if os.name != "nt" or path.suffix:
+        path.chmod(0o755)
+        return
+    import shutil
+    import setuptools
+
+    source = path.read_text(encoding="utf-8")
+    if source.startswith("#!"):
+        source = source.split("\n", 1)[1]
+    # `-X utf8` makes the stub print UTF-8 like the real gh and git do.
+    path.with_name(path.name + "-script.py").write_text(f'#!"{sys.executable}" -X utf8\n{source}', encoding="utf-8")
+    shutil.copyfile(Path(setuptools.__file__).with_name("cli-64.exe"), path.with_name(path.name + ".exe"))
+    path.unlink()
+
+
 SKILL_DIR = Path(__file__).resolve().parents[1]
 PUBLISHER = SKILL_DIR / "scripts" / "publish_spec_issue.py"
 REAL_RALPH_SKILL_DIR = Path(__file__).resolve().parents[3] / "lqy-local" / "ralph-plan-lqy"
@@ -103,12 +120,12 @@ class PublishSpecIssueCliTests(unittest.TestCase):
             "    print('PROVISION ERROR: requested failure', file=sys.stderr)\n"
             "    raise SystemExit(3)\n"
             "branch = re.search(r'- Branch: `([^`]+)`', body).group(1)\n"
-            "json.dump({'branch': branch, 'path': '/tmp/project-worktree', 'head': '"
+            "json.dump({'branch': branch, 'path': ('C:/tmp/project-worktree' if os.name == 'nt' else '/tmp/project-worktree'), 'head': '"
             + BASE_COMMIT
             + "', 'upstream': 'origin/' + branch}, sys.stdout)\n",
             encoding="utf-8",
         )
-        provisioner.chmod(0o755)
+        make_executable(provisioner)
         bin_dir = self.root / "bin"
         bin_dir.mkdir()
         gh = bin_dir / "gh"
@@ -141,7 +158,7 @@ class PublishSpecIssueCliTests(unittest.TestCase):
             "    raise SystemExit(2)\n",
             encoding="utf-8",
         )
-        gh.chmod(0o755)
+        make_executable(gh)
         self.env = os.environ.copy()
         self.env["PATH"] = f"{bin_dir}{os.pathsep}{self.env['PATH']}"
         self.env["TEST_GH_LOG"] = str(self.log_file)
@@ -161,7 +178,7 @@ class PublishSpecIssueCliTests(unittest.TestCase):
                 "--body-file",
                 os.path.relpath(self.body_file, self.outside),
             ],
-            text=True,
+            text=True, encoding="utf-8",
             capture_output=True,
             env=self.env,
             cwd=self.outside,
@@ -206,7 +223,7 @@ class PublishSpecIssueCliTests(unittest.TestCase):
         self.assertEqual([str(self.repo.resolve())] * 4, self.call_cwds())
         output = json.loads(result.stdout)
         self.assertEqual(42, output["number"])
-        self.assertEqual("/tmp/project-worktree", output["workspace"]["path"])
+        self.assertEqual(("C:/tmp/project-worktree" if os.name == "nt" else "/tmp/project-worktree"), output["workspace"]["path"])
         provision = json.loads(self.provision_log.read_text(encoding="utf-8"))
         self.assertEqual(str(self.repo.resolve()), provision["cwd"])
         self.assertIn("## Git", provision["body"])

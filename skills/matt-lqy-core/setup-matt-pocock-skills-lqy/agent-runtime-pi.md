@@ -37,6 +37,7 @@ python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
 
 - 嵌套保护：`PI_RUN_RALPH_WORKER=1` 表示当前进程已是 Ralph iteration。
 - `--approve` 只批准本轮加载可信 worktree 的项目资源，不提供 sandbox。
+- Windows（PowerShell）：用 `python` 代替 `python3`；续行符 `\` 换成反引号或写成一行。提示词经命令行参数传给 worker，`pi` 需是原生 `.exe`；npm 的 `pi.cmd` 经 cmd.exe 转发多行参数可能被截断。
 
 ## Review
 

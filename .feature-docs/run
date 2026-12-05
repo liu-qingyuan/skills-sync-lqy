@@ -1,4 +1,11 @@
 #!/bin/sh
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
-exec python3 "$root"/skills/matt-lqy-core/setup-matt-pocock-skills-lqy/scripts/feature_docs.py --repo "$root" "$@"
+# Windows usually ships only `python`; skip missing or placeholder interpreters.
+for python in python3 python; do
+  if "$python" -c "" >/dev/null 2>&1; then
+    exec "$python" "$root"/skills/matt-lqy-core/setup-matt-pocock-skills-lqy/scripts/feature_docs.py --repo "$root" "$@"
+  fi
+done
+echo "feature-docs: python3 or python is required" >&2
+exit 127

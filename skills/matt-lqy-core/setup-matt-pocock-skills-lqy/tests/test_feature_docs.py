@@ -11,13 +11,28 @@ import sys
 import tempfile
 import unittest
 
+
+def symlinks_supported() -> bool:
+    with tempfile.TemporaryDirectory() as probe:
+        try:
+            (Path(probe) / "link").symlink_to("target")
+        except OSError:
+            return False
+    return True
+
+
+NEEDS_SYMLINKS = unittest.skipUnless(symlinks_supported(), "creating symlinks needs Windows Developer Mode or admin rights")
+
+
 TOOL = Path(__file__).resolve().parents[1] / 'scripts/feature_docs.py'
+# The gate launcher is a /bin/sh script; Windows runs it with Git for Windows' sh.
+GATE = [shutil.which('sh') or 'sh'] if os.name == 'nt' else []
 
 
 def run(args, cwd, **kwargs):
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', PYTHONDONTWRITEBYTECODE='1')
-    return subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, timeout=60, **kwargs)
+    return subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", timeout=60, **kwargs)
 
 
 def record(repo, slug='export', code=None, tests=None):
@@ -25,7 +40,7 @@ def record(repo, slug='export', code=None, tests=None):
     path = repo / 'docs/features' / f'{slug}.md'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('---\n' + json.dumps(meta, ensure_ascii=False, indent=2) + '\n---\n'
-                    '\n# 示例能力\n\n## 当前行为\n返回约定的导出结果。\n\n## 限制与剩余\n本地契约示例。\n', encoding='utf-8')
+                    '\n# 示例能力\n\n## 当前行为\n返回约定的导出结果。\n\n## 限制与剩余\n本地契约示例。\n', encoding='utf-8', newline='\n')
     return path
 
 
@@ -39,9 +54,9 @@ class FeatureDocsContract(unittest.TestCase):
         self.git('config', 'user.name', 'Contract Test')
         self.git('config', 'user.email', 'contract@example.invalid')
         (self.repo / 'lib').mkdir()
-        (self.repo / 'lib/export.js').write_text('export const value = 1;\n')
+        (self.repo / 'lib/export.js').write_text('export const value = 1;\n', encoding='utf-8', newline='\n')
         (self.repo / 'qa').mkdir()
-        (self.repo / 'qa/export.spec.js').write_text('// existing project test entry\n')
+        (self.repo / 'qa/export.spec.js').write_text('// existing project test entry\n', encoding='utf-8', newline='\n')
         self.doc = record(self.repo)
 
     def git(self, *args, ok=True):
@@ -69,16 +84,16 @@ class FeatureDocsContract(unittest.TestCase):
 
     def test_two_fields_keep_the_index_and_bind_both_source_and_tests(self):
         meta = {'paths': ['lib/export.js', 'qa/export.spec.js'], 'fingerprint': ''}
-        body = self.doc.read_text().split('\n---\n', 1)[1]
-        self.doc.write_text('---\n' + json.dumps(meta) + '\n---\n' + body)
+        body = self.doc.read_text(encoding="utf-8").split('\n---\n', 1)[1]
+        self.doc.write_text('---\n' + json.dumps(meta) + '\n---\n' + body, encoding='utf-8', newline='\n')
         self.install()
         self.assertIn('export\t示例能力\tfresh\tdocs/features/export.md', self.success('list').stdout)
-        saved = json.loads(self.doc.read_text().split('---', 2)[1])
+        saved = json.loads(self.doc.read_text(encoding="utf-8").split('---', 2)[1])
         self.assertEqual(set(saved), {'paths', 'fingerprint'})
         for name in meta['paths']:
             with self.subTest(path=name):
                 path = self.repo / name
-                path.write_text(path.read_text() + '// changed\n')
+                path.write_text(path.read_text(encoding="utf-8") + '// changed\n', encoding='utf-8', newline='\n')
                 self.assertIn('STALE export', self.cli('check').stderr)
                 self.success('review', 'export', '--confirm')
                 self.success('check')
@@ -93,19 +108,19 @@ class FeatureDocsContract(unittest.TestCase):
         self.assertEqual(self.git('config', '--get', 'core.hooksPath', ok=False).returncode, 1)
 
         (self.repo / 'lib').mkdir()
-        (self.repo / 'lib/export.py').write_text('def value():\n    return 1\n')
+        (self.repo / 'lib/export.py').write_text('def value():\n    return 1\n', encoding='utf-8', newline='\n')
         (self.repo / 'qa').mkdir()
         test = self.repo / 'qa/test_export.py'
         test.write_text(
             'import unittest\nfrom lib.export import value\n\n'
             'class ExportTest(unittest.TestCase):\n'
-            '    def test_value(self):\n        self.assertEqual(value(), 2)\n')
+            '    def test_value(self):\n        self.assertEqual(value(), 2)\n', encoding='utf-8', newline='\n')
         failed = run([sys.executable, '-m', 'unittest', 'discover', '-s', 'qa'], self.repo)
         self.assertNotEqual(failed.returncode, 0)
         self.assertFalse((self.repo / 'docs/agents/feature-docs.md').exists())
         self.assertFalse((self.repo / '.feature-docs').exists())
         self.assertFalse((self.repo / 'docs/features').exists())
-        test.write_text(test.read_text().replace('value(), 2', 'value(), 1'))
+        test.write_text(test.read_text(encoding="utf-8").replace('value(), 2', 'value(), 1'), encoding='utf-8', newline='\n')
         tested = run([sys.executable, '-m', 'unittest', 'discover', '-s', 'qa'], self.repo)
         self.assertEqual(tested.returncode, 0, tested.stdout + tested.stderr)
         self.assertIn('Ran 1 test', tested.stderr)
@@ -130,8 +145,8 @@ class FeatureDocsContract(unittest.TestCase):
         baseline = 'sha256:c02cae4e2c02ddbdc1a4d273bb9f535f1ebd589004ed8a0d02990c269e5ab006'
         meta = {'title': '既有能力', 'status': 'partial', 'code': ['lib/export.js'],
                 'tests': ['qa/export.spec.js'], 'reviewed_code': baseline}
-        body = self.doc.read_text().split('\n---\n', 1)[1].replace('\n# 示例能力\n', '')
-        self.doc.write_text('---\n' + json.dumps(meta, ensure_ascii=False, indent=2) + '\n---\n' + body)
+        body = self.doc.read_text(encoding="utf-8").split('\n---\n', 1)[1].replace('\n# 示例能力\n', '')
+        self.doc.write_text('---\n' + json.dumps(meta, ensure_ascii=False, indent=2) + '\n---\n' + body, encoding='utf-8', newline='\n')
         before = self.doc.read_bytes()
         self.success('install', '--scope', 'lib/**')
         self.success('check')
@@ -147,8 +162,8 @@ class FeatureDocsContract(unittest.TestCase):
         # Public baseline captured from the previous three-field CLI.
         baseline = 'sha256:a21fa6a5426df8068f61299054ff374302d6fbc89fb584de3d00993ad2a74ad4'
         meta = {'status': 'partial', 'paths': ['lib/export.js', 'qa/export.spec.js'], 'reviewed_code': baseline}
-        body = self.doc.read_text().split('\n---\n', 1)[1]
-        self.doc.write_text('---\n' + json.dumps(meta, indent=2) + '\n---\n' + body)
+        body = self.doc.read_text(encoding="utf-8").split('\n---\n', 1)[1]
+        self.doc.write_text('---\n' + json.dumps(meta, indent=2) + '\n---\n' + body, encoding='utf-8', newline='\n')
         before = self.doc.read_bytes()
         self.success('install', '--scope', 'lib/**')
         self.success('check')
@@ -162,10 +177,10 @@ class FeatureDocsContract(unittest.TestCase):
     def test_review_of_one_feature_is_not_blocked_by_another_unfinished_page(self):
         self.baseline()
         unfinished = self.repo / 'docs/features/second.md'
-        unfinished.write_text('---\n{"paths": [')
+        unfinished.write_text('---\n{"paths": [', encoding='utf-8', newline='\n')
         original = unfinished.read_bytes()
         source = self.repo / 'lib/export.js'
-        source.write_text(source.read_text() + '// first worker change\n')
+        source.write_text(source.read_text(encoding="utf-8") + '// first worker change\n', encoding='utf-8', newline='\n')
         self.success('review', 'export', '--confirm')
         self.assertEqual(unfinished.read_bytes(), original)
         self.assertIn('INVALID_FRONT_MATTER docs/features/second.md', self.cli('check').stderr)
@@ -176,8 +191,8 @@ class FeatureDocsContract(unittest.TestCase):
         self.assertEqual(unfinished.read_bytes(), original)
 
     def second_feature(self):
-        (self.repo / 'lib/second.js').write_text('export const value = 2;\n')
-        (self.repo / 'qa/second.spec.js').write_text('// second feature test entry\n')
+        (self.repo / 'lib/second.js').write_text('export const value = 2;\n', encoding='utf-8', newline='\n')
+        (self.repo / 'qa/second.spec.js').write_text('// second feature test entry\n', encoding='utf-8', newline='\n')
         doc = record(self.repo, 'second', code=['lib/second.js'], tests=['qa/second.spec.js'])
         self.success('review', 'second', '--confirm')
         self.git('add', 'lib/second.js', 'qa/second.spec.js', 'docs/features/second.md')
@@ -188,16 +203,16 @@ class FeatureDocsContract(unittest.TestCase):
         self.baseline()
         second = self.second_feature()
         for doc, text in ((self.doc, 'first worker fact'), (second, 'second worker fact')):
-            doc.write_text(doc.read_text().replace('返回约定的导出结果。', text))
+            doc.write_text(doc.read_text(encoding="utf-8").replace('返回约定的导出结果。', text), encoding='utf-8', newline='\n')
         for name in ('lib/export.js', 'qa/export.spec.js', 'lib/second.js', 'qa/second.spec.js'):
             path = self.repo / name
-            path.write_text(path.read_text() + '// owned worker change\n')
+            path.write_text(path.read_text(encoding="utf-8") + '// owned worker change\n', encoding='utf-8', newline='\n')
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda feature: self.cli('review', feature, '--confirm'), ('export', 'second')))
         for result in results:
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn('first worker fact', self.doc.read_text())
-        self.assertIn('second worker fact', second.read_text())
+        self.assertIn('first worker fact', self.doc.read_text(encoding="utf-8"))
+        self.assertIn('second worker fact', second.read_text(encoding="utf-8"))
         self.success('check')
         self.git('add', 'lib', 'qa', 'docs/features')
         self.success('check', '--staged')
@@ -208,10 +223,10 @@ class FeatureDocsContract(unittest.TestCase):
         self.baseline()
         self.second_feature()
         second = self.repo / 'lib/second.js'
-        second.write_text(second.read_text() + '// second worker is still editing\n')
+        second.write_text(second.read_text(encoding="utf-8") + '// second worker is still editing\n', encoding='utf-8', newline='\n')
         pending = second.read_bytes()
         first = self.repo / 'lib/export.js'
-        first.write_text(first.read_text() + '// first worker is complete\n')
+        first.write_text(first.read_text(encoding="utf-8") + '// first worker is complete\n', encoding='utf-8', newline='\n')
         self.success('review', 'export', '--confirm')
         self.assertIn('STALE second', self.cli('check').stderr)
         self.git('add', 'lib/export.js', 'docs/features/export.md')
@@ -227,14 +242,14 @@ class FeatureDocsContract(unittest.TestCase):
         before = self.doc.read_bytes()
         self.success('install', '--scope', 'lib/**')
         self.assertEqual(self.doc.read_bytes(), before)
-        config = json.loads((self.repo / '.feature-docs/config.json').read_text())
+        config = json.loads((self.repo / '.feature-docs/config.json').read_text(encoding="utf-8"))
         self.assertEqual(config['managed'], ['lib/**'])
         self.assertEqual(self.git('config', '--get', 'core.hooksPath').stdout.strip(), '.feature-docs/hooks')
         self.success('review', 'export', '--confirm')
         before = self.doc.read_bytes()
         self.success('install')
         self.assertEqual(self.doc.read_bytes(), before)
-        result = run([str(self.repo / '.feature-docs/run'), 'check'], self.repo)
+        result = run([*GATE, str(self.repo / '.feature-docs/run'), 'check'], self.repo)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('not a test result', result.stdout)
 
@@ -253,7 +268,7 @@ class FeatureDocsContract(unittest.TestCase):
         for name in ('lib/export.js', 'qa/export.spec.js'):
             with self.subTest(path=name):
                 path = self.repo / name
-                path.write_text(path.read_text() + '// changed\n')
+                path.write_text(path.read_text(encoding="utf-8") + '// changed\n', encoding='utf-8', newline='\n')
                 result = self.cli('check')
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn('STALE export', result.stderr)
@@ -262,9 +277,9 @@ class FeatureDocsContract(unittest.TestCase):
 
     def test_new_source_requires_an_owner_but_other_scopes_are_explicitly_unmanaged(self):
         self.install()
-        (self.repo / 'unmanaged.js').write_text('not inside declared scope\n')
+        (self.repo / 'unmanaged.js').write_text('not inside declared scope\n', encoding='utf-8', newline='\n')
         self.success('check')
-        (self.repo / 'lib/new.js').write_text('export const fresh = 1;\n')
+        (self.repo / 'lib/new.js').write_text('export const fresh = 1;\n', encoding='utf-8', newline='\n')
         result = self.cli('check')
         self.assertEqual(result.returncode, 1)
         self.assertIn('UNOWNED lib/new.js', result.stderr)
@@ -274,7 +289,7 @@ class FeatureDocsContract(unittest.TestCase):
 
     def test_index_does_not_borrow_an_unstaged_document(self):
         self.baseline()
-        (self.repo / 'lib/export.js').write_text('export const value = 2;\n')
+        (self.repo / 'lib/export.js').write_text('export const value = 2;\n', encoding='utf-8', newline='\n')
         self.git('add', 'lib/export.js')
         self.success('review', 'export', '--staged', '--confirm')
         self.success('check')
@@ -291,12 +306,12 @@ class FeatureDocsContract(unittest.TestCase):
     def test_staged_review_binds_index_code_and_preserves_current_body(self):
         self.baseline()
         code = self.repo / 'lib/export.js'
-        code.write_text('export const value = 2;\n')
+        code.write_text('export const value = 2;\n', encoding='utf-8', newline='\n')
         self.git('add', 'lib/export.js')
-        code.write_text('export const value = 3;\n')
-        self.doc.write_text(self.doc.read_text() + '\n当前正文补充，不得丢失。\n')
+        code.write_text('export const value = 3;\n', encoding='utf-8', newline='\n')
+        self.doc.write_text(self.doc.read_text(encoding="utf-8") + '\n当前正文补充，不得丢失。\n', encoding='utf-8', newline='\n')
         self.success('review', 'export', '--staged', '--confirm')
-        self.assertIn('当前正文补充', self.doc.read_text())
+        self.assertIn('当前正文补充', self.doc.read_text(encoding="utf-8"))
         self.git('add', 'docs/features/export.md')
         self.success('check', '--staged')
         self.assertEqual(self.cli('check').returncode, 1)
@@ -308,7 +323,7 @@ class FeatureDocsContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.git('remote', 'add', 'origin', str(remote))
         self.git('push', '-u', 'origin', 'main')
-        (self.repo / 'lib/export.js').write_text('export const value = 2;\n')
+        (self.repo / 'lib/export.js').write_text('export const value = 2;\n', encoding='utf-8', newline='\n')
         self.git('add', 'lib/export.js')
         self.git('commit', '--no-verify', '-m', 'simulate bypass or interrupted record')
         self.success('review', 'export', '--confirm')
@@ -332,10 +347,10 @@ class FeatureDocsContract(unittest.TestCase):
         result = run(['git', 'clone', str(self.repo), str(clone)], self.repo)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotEqual(run(['git', 'config', '--get', 'core.hooksPath'], clone).returncode, 0)
-        result = run([str(clone / '.feature-docs/run'), 'install'], clone)
+        result = run([*GATE, str(clone / '.feature-docs/run'), 'install'], clone)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        (clone / 'lib/export.js').write_text('export const value = 9;\n')
-        result = run([str(clone / '.feature-docs/run'), 'check'], clone)
+        (clone / 'lib/export.js').write_text('export const value = 9;\n', encoding='utf-8', newline='\n')
+        result = run([*GATE, str(clone / '.feature-docs/run'), 'check'], clone)
         self.assertEqual(result.returncode, 1)
         self.assertIn('STALE export', result.stderr)
 
@@ -345,7 +360,8 @@ class FeatureDocsContract(unittest.TestCase):
         code.write_bytes(code.read_bytes().replace(b'\n', b'\r\n'))
         self.install()
         self.git('add', '.')
-        self.assertIn('STALE export', self.cli('check', '--staged').stderr)
+        # Worktree review reads files as Git stores them, so the CRLF checkout already matches the index.
+        self.success('check', '--staged')
         self.success('review', 'export', '--staged', '--confirm')
         self.git('add', 'docs/features/export.md')
         self.success('check', '--staged')
@@ -355,15 +371,15 @@ class FeatureDocsContract(unittest.TestCase):
         self.git('checkout', '--', '.feature-docs')
         self.success('install')
         self.assertEqual(self.doc.read_bytes(), before)
-        result = run([str(self.repo / '.feature-docs/run'), 'check', '--ref', 'HEAD'], self.repo)
+        result = run([*GATE, str(self.repo / '.feature-docs/run'), 'check', '--ref', 'HEAD'], self.repo)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_linked_worktree_uses_its_own_code_and_record(self):
         self.baseline()
         linked = Path(self.tmp.name) / 'linked worktree'
         self.git('worktree', 'add', '-b', 'linked', str(linked))
-        (linked / 'lib/export.js').write_text('export const value = 8;\n')
-        result = run([str(linked / '.feature-docs/run'), 'check'], linked)
+        (linked / 'lib/export.js').write_text('export const value = 8;\n', encoding='utf-8', newline='\n')
+        result = run([*GATE, str(linked / '.feature-docs/run'), 'check'], linked)
         self.assertEqual(result.returncode, 1)
         self.assertIn('STALE export', result.stderr)
         self.success('check')
@@ -392,7 +408,7 @@ class FeatureDocsContract(unittest.TestCase):
 
     def test_missing_references_and_malformed_records_are_rejected(self):
         self.install()
-        original = self.doc.read_text()
+        original = self.doc.read_text(encoding="utf-8")
         fingerprint = json.loads(original.split('---', 2)[1])['fingerprint']
         variants = [original.replace('lib/export.js', 'lib/missing.js'),
                     original.replace('"fingerprint": "' + fingerprint + '"', '"fingerprint": null'),
@@ -403,16 +419,18 @@ class FeatureDocsContract(unittest.TestCase):
                     original.replace('lib/export.js', '../outside.js')]
         for text in variants:
             with self.subTest(text=text):
-                self.doc.write_text(text)
+                self.doc.write_text(text, encoding='utf-8', newline='\n')
                 self.assertEqual(self.cli('check').returncode, 1)
-        self.doc.write_text(original)
+        self.doc.write_text(original, encoding='utf-8', newline='\n')
         self.success('check')
 
+    @unittest.skipIf(os.name == "nt", "Windows filesystems do not record the executable bit")
     def test_source_mode_is_part_of_the_fingerprint(self):
         self.install()
         (self.repo / 'lib/export.js').chmod(0o755)
         self.assertEqual(self.cli('check').returncode, 1)
 
+    @NEEDS_SYMLINKS
     def test_symlinks_and_gitlinks_outside_scope_do_not_block(self):
         self.baseline()
         (self.repo / 'external-link').symlink_to('absent external path')
@@ -425,6 +443,7 @@ class FeatureDocsContract(unittest.TestCase):
         self.git('commit', '-m', 'unrelated link and gitlink')
         self.success('check', '--ref', 'HEAD')
 
+    @NEEDS_SYMLINKS
     def test_managed_symlink_and_linked_ancestor_are_rejected_without_following(self):
         self.baseline()
         (self.repo / 'lib/linked.js').symlink_to('../qa/export.spec.js')
@@ -438,7 +457,7 @@ class FeatureDocsContract(unittest.TestCase):
 
     def test_custom_hooks_are_not_overwritten_or_partially_installed(self):
         hook = self.repo / '.git/hooks/pre-commit'
-        hook.write_text('#!/bin/sh\nexit 0\n')
+        hook.write_text('#!/bin/sh\nexit 0\n', encoding='utf-8', newline='\n')
         before = hook.read_bytes()
         result = self.cli('install', '--scope', 'lib/**')
         self.assertEqual(result.returncode, 1)
@@ -455,7 +474,7 @@ class FeatureDocsContract(unittest.TestCase):
         self.install()
         before = self.doc.read_bytes()
         self.success('install', '--scope', 'other/**')
-        config = json.loads((self.repo / '.feature-docs/config.json').read_text())
+        config = json.loads((self.repo / '.feature-docs/config.json').read_text(encoding="utf-8"))
         self.assertEqual(config['managed'], ['lib/**', 'other/**'])
         copy = Path(self.tmp.name) / 'new distribution.py'
         copy.write_bytes(TOOL.read_bytes() + b'\n# harmless newer distribution\n')
@@ -463,7 +482,7 @@ class FeatureDocsContract(unittest.TestCase):
         self.assertEqual(self.doc.read_bytes(), before)
         self.success('check')
         owned = self.repo / '.feature-docs/hooks/pre-commit'
-        owned.write_text(owned.read_text() + '# local customization\n')
+        owned.write_text(owned.read_text(encoding="utf-8") + '# local customization\n', encoding='utf-8', newline='\n')
         modified = owned.read_bytes()
         result = self.cli('install', tool=copy)
         self.assertEqual(result.returncode, 1)
@@ -492,6 +511,7 @@ class FeatureDocsContract(unittest.TestCase):
         self.assertIn('MISSING_CONFIG', result.stderr)
         self.assertFalse(config.exists())
 
+    @NEEDS_SYMLINKS
     def test_dangling_config_link_is_not_replaced(self):
         control = self.repo / '.feature-docs'
         control.mkdir()
@@ -503,12 +523,13 @@ class FeatureDocsContract(unittest.TestCase):
         self.assertFalse((control / 'run').exists())
 
     def test_ignored_config_is_rejected_before_writing_any_assets(self):
-        (self.repo / '.gitignore').write_text('*.json\n')
+        (self.repo / '.gitignore').write_text('*.json\n', encoding='utf-8', newline='\n')
         result = self.cli('install', '--scope', 'lib/**')
         self.assertEqual(result.returncode, 1)
         self.assertIn('IGNORED_ASSET', result.stderr)
         self.assertFalse((self.repo / '.feature-docs/run').exists())
 
+    @NEEDS_SYMLINKS
     def test_linked_feature_directory_is_not_accepted_or_changed(self):
         outside = Path(self.tmp.name) / 'project-owned external records'
         shutil.move(str(self.repo / 'docs/features'), outside)

@@ -12,6 +12,18 @@ from pathlib import Path
 import yaml
 
 
+def symlinks_supported() -> bool:
+    with tempfile.TemporaryDirectory() as probe:
+        try:
+            (Path(probe) / "link").symlink_to("target")
+        except OSError:
+            return False
+    return True
+
+
+NEEDS_SYMLINKS = unittest.skipUnless(symlinks_supported(), "creating symlinks needs Windows Developer Mode or admin rights")
+
+
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "skills" / "matt-lqy-core"
 LEGACY = {
@@ -37,7 +49,7 @@ class SkillContractTests(unittest.TestCase):
 
     def test_factory_and_chief_are_separate_explicit_installable_skills(self) -> None:
         base = ROOT / "skills/matt-lqy-in-progress"
-        marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
         listed = {name for plugin in marketplace["plugins"] for name in plugin["skills"]}
         for name in ("software-factory-lqy", "chief-of-staff-lqy"):
             with self.subTest(skill=name):
@@ -45,7 +57,7 @@ class SkillContractTests(unittest.TestCase):
                 self.assertTrue((path / "SKILL.md").is_file(), f"missing {name}")
                 self.assertIn(f"./skills/matt-lqy-in-progress/{name}", listed)
                 self.assertTrue(frontmatter(path / "SKILL.md")["disable-model-invocation"])
-                metadata = yaml.safe_load((path / "agents/openai.yaml").read_text())
+                metadata = yaml.safe_load((path / "agents/openai.yaml").read_text(encoding="utf-8"))
                 self.assertFalse(metadata["policy"]["allow_implicit_invocation"])
         factory = base / "software-factory-lqy"
         source = ROOT / "upstream/mattpocock/skills/in-progress/software-factory"
@@ -61,7 +73,7 @@ class SkillContractTests(unittest.TestCase):
             with self.subTest(skill=name):
                 path = CORE / name
                 skill = frontmatter(path / "SKILL.md")
-                metadata = yaml.safe_load((path / "agents" / "openai.yaml").read_text())
+                metadata = yaml.safe_load((path / "agents" / "openai.yaml").read_text(encoding="utf-8"))
                 self.assertEqual(skill.get("disable-model-invocation", False), explicit_only)
                 self.assertEqual(metadata.get("policy", {}).get("allow_implicit_invocation", True), not explicit_only)
 
@@ -74,12 +86,12 @@ class SkillContractTests(unittest.TestCase):
         path = CORE / "implement-spec-subagent-lqy"
         self.assertTrue((path / "SKILL.md").is_file(), "missing optional subagent implementation entry")
         self.assertTrue(frontmatter(path / "SKILL.md")["disable-model-invocation"])
-        metadata = yaml.safe_load((path / "agents/openai.yaml").read_text())
+        metadata = yaml.safe_load((path / "agents/openai.yaml").read_text(encoding="utf-8"))
         self.assertFalse(metadata["policy"]["allow_implicit_invocation"])
 
     def test_subagent_entry_ships_on_demand_shared_worktree_rules(self) -> None:
         path = CORE / "implement-spec-subagent-lqy"
-        self.assertIn("](SHARED-WORKTREE.md)", (path / "SKILL.md").read_text())
+        self.assertIn("](SHARED-WORKTREE.md)", (path / "SKILL.md").read_text(encoding="utf-8"))
         self.assertTrue((path / "SHARED-WORKTREE.md").is_file())
 
     def test_github_tracker_documents_preserve_machine_commands(self) -> None:
@@ -88,7 +100,7 @@ class SkillContractTests(unittest.TestCase):
             ROOT / "docs/agents/issue-tracker.md",
         ):
             with self.subTest(path=str(path)):
-                text = path.read_text()
+                text = path.read_text(encoding="utf-8")
                 self.assertNotIn('gh issue close <number> --comment', text)
                 self.assertIn('gh issue comment <number> --body', text)
                 self.assertIn('gh issue close <number>', text)
@@ -131,20 +143,21 @@ class SkillContractTests(unittest.TestCase):
             policy.write_text("# Feature 记录\n\n## 当前启用状态\n未启用。\n")
             policy_before = policy.read_bytes()
             result = subprocess.run([sys.executable, str(ROOT / "scripts/sync_installed_project_skills.py"),
-                                     str(project)], capture_output=True, text=True)
+                                     str(project)], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(policy.read_bytes(), policy_before)
             self.assertFalse((project / ".feature-docs").exists())
             tool = installed / "scripts/feature_docs.py"
             self.assertEqual(tool.read_bytes(), (CORE / "setup-matt-pocock-skills-lqy/scripts/feature_docs.py").read_bytes())
-            result = subprocess.run(["git", "-C", str(project), "init", "-b", "main"], capture_output=True, text=True)
+            result = subprocess.run(["git", "-C", str(project), "init", "-b", "main"], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([sys.executable, str(tool), "--repo", str(project), "install", "--scope", "lib/**"],
-                                    capture_output=True, text=True)
+                                    capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertTrue((project / ".feature-docs/tool.py").is_file())
             self.assertEqual(record.read_bytes(), before)
 
+    @NEEDS_SYMLINKS
     def test_installed_skill_sync_leaves_symlinked_installs_alone(self) -> None:
         with tempfile.TemporaryDirectory(prefix="project sync ") as directory:
             project = Path(directory)
@@ -158,11 +171,11 @@ class SkillContractTests(unittest.TestCase):
             copied.mkdir()
             (copied / "SKILL.md").write_text("---\nname: simple\ndescription: old installed version\n---\n")
             result = subprocess.run([sys.executable, str(ROOT / "scripts/sync_installed_project_skills.py"),
-                                     "--source", str(ROOT), str(project)], capture_output=True, text=True)
+                                     "--source", str(ROOT), str(project)], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("arch-check (symlink to", result.stdout)
             self.assertTrue((skills / "arch-check").is_symlink())
-            self.assertIn("linked checkout", (target / "SKILL.md").read_text())
+            self.assertIn("linked checkout", (target / "SKILL.md").read_text(encoding="utf-8"))
             self.assertEqual((copied / "SKILL.md").read_bytes(),
                              next(ROOT.glob("skills/*/simple/SKILL.md")).read_bytes())
             self.assertEqual([], list(skills.glob(".*.sync-tmp")))
@@ -175,7 +188,7 @@ class SkillContractTests(unittest.TestCase):
 class BaselineTranslationContractTests(unittest.TestCase):
     def test_baseline_preserves_source_invocation_contract(self) -> None:
         for profile in sorted((ROOT / "baselines" / "matt-zh").glob("*/*/LOCALIZATION.md")):
-            match = re.search(r"Upstream path: `([^`]+)`", profile.read_text())
+            match = re.search(r"Upstream path: `([^`]+)`", profile.read_text(encoding="utf-8"))
             self.assertIsNotNone(match, str(profile))
             source = frontmatter(ROOT / match.group(1) / "SKILL.md")
             translated = frontmatter(profile.parent / "SKILL.md")
@@ -187,7 +200,7 @@ class BaselineTranslationContractTests(unittest.TestCase):
 
     def test_tracker_baseline_contains_updated_machine_commands(self) -> None:
         setup = ROOT / "baselines/matt-zh/matt-zh-core/setup-matt-pocock-skills-zh"
-        github = (setup / "issue-tracker-github.md").read_text()
+        github = (setup / "issue-tracker-github.md").read_text(encoding="utf-8")
         self.assertIn("gh issue view <number> --json number,title,body,labels,comments", github)
         self.assertIn("gh issue create --parent <parent>", github)
         self.assertIn("gh issue edit <parent> --add-sub-issue <child>", github)
@@ -196,25 +209,25 @@ class BaselineTranslationContractTests(unittest.TestCase):
                         'select(.state == "OPEN")', "gh repo view --json nameWithOwner"):
             self.assertIn(command, github)
         self.assertNotIn('gh issue close <number> --comment', github)
-        gitlab = (setup / "issue-tracker-gitlab.md").read_text()
+        gitlab = (setup / "issue-tracker-gitlab.md").read_text(encoding="utf-8")
         self.assertIn("glab issue list -O json", gitlab)
         self.assertIn("projects/:id/issues/<child-iid>/links", gitlab)
         self.assertIn("glab mr list -O json", gitlab)
         self.assertIn("glab issue create --linked-issues <map> --link-type relates_to", gitlab)
         self.assertIn("glab api projects/:id/issues/<map>/links", gitlab)
-        local = (setup / "issue-tracker-local.md").read_text()
+        local = (setup / "issue-tracker-local.md").read_text(encoding="utf-8")
         self.assertIn(".scratch/<feature-slug>/spec.md", local)
         self.assertNotIn(".scratch/<feature-slug>/PRD.md", local)
 
     def test_report_template_preserves_upstream_code_and_css_tokens(self) -> None:
-        source = (ROOT / "upstream/mattpocock/skills/engineering/improve-codebase-architecture/HTML-REPORT.md").read_text()
+        source = (ROOT / "upstream/mattpocock/skills/engineering/improve-codebase-architecture/HTML-REPORT.md").read_text(encoding="utf-8")
         code_blocks = re.findall(r"```[^\n]*\n(.*?)```", source, re.DOTALL)
         for path in (
             ROOT / "baselines/matt-zh/matt-zh-core/improve-codebase-architecture-zh/HTML-REPORT.md",
             CORE / "improve-codebase-architecture-lqy/HTML-REPORT.md",
         ):
             with self.subTest(path=str(path)):
-                translated = path.read_text()
+                translated = path.read_text(encoding="utf-8")
                 self.assertEqual(re.findall(r"```[^\n]*\n(.*?)```", translated, re.DOTALL), code_blocks)
                 self.assertIn("text-xs uppercase tracking-wider", translated)
                 self.assertNotIn("track-wider", translated)
@@ -234,7 +247,7 @@ class RepositoryCheckCliTests(unittest.TestCase):
                 shutil.copy2(ROOT / name, self.repo / name)
 
     def check(self) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([sys.executable, str(self.repo / "scripts" / "check_matt_zh_skills.py")], text=True, capture_output=True, cwd=self.repo)
+        return subprocess.run([sys.executable, str(self.repo / "scripts" / "check_matt_zh_skills.py")], text=True, encoding="utf-8", capture_output=True, cwd=self.repo)
 
     def test_accepts_current_repository_without_a_user_system_validator(self) -> None:
         result = self.check()
@@ -242,7 +255,7 @@ class RepositoryCheckCliTests(unittest.TestCase):
 
     def test_rejects_conflicting_pi_and_codex_invocation_policies(self) -> None:
         metadata = self.repo / "skills" / "matt-lqy-core" / "retro-lqy" / "agents" / "openai.yaml"
-        data = yaml.safe_load(metadata.read_text())
+        data = yaml.safe_load(metadata.read_text(encoding="utf-8"))
         data["policy"]["allow_implicit_invocation"] = True
         metadata.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
         result = self.check()
@@ -265,7 +278,7 @@ class RepositoryCheckCliTests(unittest.TestCase):
 
     def test_rejects_noninstallable_layers_in_marketplace(self) -> None:
         marketplace = self.repo / ".claude-plugin" / "marketplace.json"
-        data = json.loads(marketplace.read_text())
+        data = json.loads(marketplace.read_text(encoding="utf-8"))
         data["plugins"][0]["skills"].append("./upstream/mattpocock/skills/engineering/pr")
         marketplace.write_text(json.dumps(data), encoding="utf-8")
         result = self.check()

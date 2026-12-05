@@ -110,7 +110,7 @@ def gh_issue_view(issue_number: int) -> IssueInfo:
         "--json",
         "number,title,state,labels,body",
     ]
-    completed = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    completed = subprocess.run(cmd, check=False, capture_output=True, text=True, encoding="utf-8")
     if completed.returncode != 0:
         message = (completed.stderr or completed.stdout).strip()
         raise RuntimeError(f"`{' '.join(cmd)}` failed: {message}")
@@ -119,7 +119,7 @@ def gh_issue_view(issue_number: int) -> IssueInfo:
 
 def current_branch() -> str:
     cmd = ["git", "symbolic-ref", "--quiet", "--short", "HEAD"]
-    completed = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    completed = subprocess.run(cmd, check=False, capture_output=True, text=True, encoding="utf-8")
     if completed.returncode != 0:
         message = (completed.stderr or completed.stdout).strip() or "HEAD is not attached to a branch"
         raise RuntimeError(f"`{' '.join(cmd)}` failed: {message}")
@@ -128,7 +128,7 @@ def current_branch() -> str:
 
 def base_commit_is_ancestor(base_commit: str) -> bool:
     cmd = ["git", "merge-base", "--is-ancestor", base_commit, "HEAD"]
-    completed = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    completed = subprocess.run(cmd, check=False, capture_output=True, text=True, encoding="utf-8")
     if completed.returncode == 0:
         return True
     if completed.returncode == 1:
@@ -208,4 +208,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # Pipes otherwise use the Windows ANSI code page.
     raise SystemExit(main())

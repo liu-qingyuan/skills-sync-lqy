@@ -26,7 +26,7 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 
 6. 如果目标是 GitHub 且该 spec 将产生 Ralph `ready-for-agent` Tickets，使用已安装的 `ralph-plan-lqy` 建立 Git 契约。缺少该依赖时停止，不要自行解析 Markdown 或猜测 Git 状态。`<skills-root>` 是已安装 skills 的根目录，见 `docs/agents/agent-runtime.md`；缺少该文件时使用本 skill 实际所在目录的上一级。
 
-   先解析契约：
+   先解析契约（Windows 上 `python3` 换成 `python`，下同）：
 
    ```bash
    python3 <skills-root>/ralph-plan-lqy/scripts/resolve_spec_git.py \

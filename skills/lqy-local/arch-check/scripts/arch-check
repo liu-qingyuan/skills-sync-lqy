@@ -6,7 +6,7 @@ usage() {
   exit 2
 }
 home=${ARCH_CHECK_HOME:-"$HOME/work/arch-check"}
-case "$home" in /*) ;; *) echo 'ARCH_CHECK_HOME must be an absolute trusted arch-check checkout' >&2; exit 2;; esac
+case "$home" in /*|[A-Za-z]:[\\/]*) ;; *) echo 'ARCH_CHECK_HOME must be an absolute trusted arch-check checkout' >&2; exit 2;; esac
 entry="$home/arch_check/gitnexus.mjs"
 guide="$home/docs/agents/architecture-analysis.md"
 if [ ! -f "$entry" ] || [ ! -f "$guide" ]; then
@@ -16,13 +16,16 @@ fi
 [ "$#" -gt 0 ] || usage
 action=$1; shift
 # Resolve user-relative operands against the original caller before switching tool roots.
-abs() { case "$1" in /*) printf '%s\n' "$1";; *) printf '%s/%s\n' "$PWD" "$1";; esac; }
+abs() { case "$1" in /*|[A-Za-z]:[\\/]*) printf '%s\n' "$1";; *) printf '%s/%s\n' "$PWD" "$1";; esac; }
 unset NODE_OPTIONS NODE_PATH
+# Windows usually ships only `python`.
+python=python3
+"$python" -c '' >/dev/null 2>&1 || python=python
 case "$action:$#" in
   guide:0) exec cat "$guide";;
   prepare:2) exec node "$entry" --root "$(abs "$1")" --out "$(abs "$2")";;
   publish:3) exec node "$entry" --project "$(abs "$1")" --analysis "$(abs "$2")" --out "$(abs "$3")";;
-  compare:2) a=$(abs "$1"); b=$(abs "$2"); cd "$home"; exec python3 -B -s -E -m arch_check compare --before "$a" --after "$b" --json;;
-  lint:3) target=$(abs "$1"); cd "$home"; exec python3 -B -s -E -m arch_check.lint --root "$target" --declarations "$2" --rules "$3";;
+  compare:2) a=$(abs "$1"); b=$(abs "$2"); cd "$home"; exec "$python" -B -s -E -m arch_check compare --before "$a" --after "$b" --json;;
+  lint:3) target=$(abs "$1"); cd "$home"; exec "$python" -B -s -E -m arch_check.lint --root "$target" --declarations "$2" --rules "$3";;
   *) usage;;
 esac

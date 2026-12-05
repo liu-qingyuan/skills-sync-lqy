@@ -78,12 +78,51 @@ def atomic_write(path, content, mode):
             temporary.unlink(missing_ok=True)
 
 
+def config_value(repo, *args):
+    result = subprocess.run(['git', '-C', str(repo), 'config', *args],
+                            capture_output=True, text=True, encoding='utf-8', timeout=30)
+    return result.stdout.strip()
+
+
+def tracks_exec_bit(repo):
+    """Git ignores worktree exec bits when core.fileMode is false, the Windows default."""
+    return config_value(repo, '--type=bool', '--get', 'core.fileMode') != 'false'
+
+
+def stored_bytes(content, index_eol, worktree_eol, attrs, autocrlf):
+    """The bytes `git add` would store: Git turns CRLF into LF in files it treats as text."""
+    if worktree_eol not in ('crlf', 'mixed') or '-text' in attrs:
+        return content
+    explicit = 'text' in attrs or any(a.startswith('eol=') for a in attrs)
+    auto = 'text=auto' in attrs or (not explicit and autocrlf in ('true', 'input'))
+    if not (explicit or auto) or (auto and index_eol in ('crlf', 'mixed')):
+        return content  # No conversion, or Git keeps CRLF that is already committed.
+    return content.replace(b'\r\n', b'\n')
+
+
 def snapshot(repo, staged=False, ref=None):
     files = {}
     if not staged and ref is None:
-        names = git(repo, 'ls-files', '--cached', '--others', '--exclude-standard',
-                    '--exclude=**/.feature-record-*.tmp', '-z')
-        for name in sorted(set(p for p in names.split(b'\0') if p)):
+        index_modes = None
+        if not tracks_exec_bit(repo):
+            # Like Git itself, take the mode of a tracked file from the index.
+            index_modes = {}
+            for entry in git(repo, 'ls-files', '--stage', '-z').split(b'\0'):
+                if entry:
+                    fields, name = entry.split(b'\t', 1)
+                    index_modes[name.decode('utf-8')] = fields.split()[0].decode()
+        autocrlf = config_value(repo, '--get', 'core.autocrlf').lower()
+        autocrlf = 'true' if autocrlf in ('yes', 'on', '1') else autocrlf
+        # Compare worktree files as Git stores them, so CRLF checkouts match LF commits.
+        eols = {}
+        listing = git(repo, 'ls-files', '--cached', '--others', '--exclude-standard', '--eol',
+                      '--exclude=**/.feature-record-*.tmp', '-z')
+        for entry in listing.split(b'\0'):
+            if entry:
+                info, name = entry.split(b'\t', 1)
+                index_eol, worktree_eol, attrs = info.decode().split(None, 2)  # i/<eol> w/<eol> attr/<attrs>
+                eols[name] = (index_eol[2:], worktree_eol[2:], attrs[5:].split())
+        for name in sorted(eols):
             path = name.decode('utf-8')
             if not safe_path(path):
                 raise GateError('UNSAFE_PATH ' + repr(path))
@@ -105,7 +144,11 @@ def snapshot(repo, staged=False, ref=None):
             if not stat.S_ISREG(mode):
                 files[path] = ('160000', b'')
                 continue
-            files[path] = ('100755' if mode & 0o111 else '100644', full.read_bytes())
+            if index_modes is None:
+                file_mode = '100755' if mode & 0o111 else '100644'
+            else:
+                file_mode = index_modes.get(path) if index_modes.get(path) in REGULAR else '100644'
+            files[path] = (file_mode, stored_bytes(full.read_bytes(), *eols[name], autocrlf))
         return files
     if staged:
         output = git(repo, 'ls-files', '--stage', '-z')
@@ -313,7 +356,11 @@ def install(repo, scopes):
     if tool == CONTROL + '/tool.py':
         assets[tool] = source.read_bytes().replace(b'\r\n', b'\n')
     launcher = ('#!/bin/sh\nset -eu\nroot="$(cd "$(dirname "$0")/.." && pwd -P)"\n'
-                'exec python3 "$root"/' + shlex.quote(tool) + ' --repo "$root" "$@"\n')
+                '# Windows usually ships only `python`; skip missing or placeholder interpreters.\n'
+                'for python in python3 python; do\n'
+                '  if "$python" -c "" >/dev/null 2>&1; then\n'
+                '    exec "$python" "$root"/' + shlex.quote(tool) + ' --repo "$root" "$@"\n'
+                '  fi\ndone\necho "feature-docs: python3 or python is required" >&2\nexit 127\n')
     assets[CONTROL + '/run'] = launcher.encode()
     assets[CONTROL + '/hooks/pre-commit'] = (
         '#!/bin/sh\nset -eu\nroot="$(git rev-parse --show-toplevel)"\n'
@@ -324,7 +371,7 @@ def install(repo, scopes):
         '  case "$local_oid" in ""|*[!0]*) ;; *) continue ;; esac\n'
         '  "$root/.feature-docs/run" check --ref "$local_oid"\ndone\n').encode()
     existing = subprocess.run(['git', '-C', str(repo), 'config', '--get', 'core.hooksPath'],
-                              capture_output=True, text=True, timeout=30).stdout.strip()
+                              capture_output=True, text=True, encoding="utf-8", timeout=30).stdout.strip()
     hook_path = CONTROL + '/hooks'
     if existing and existing != hook_path:
         raise GateError('HOOK_CONFLICT: preserve existing core.hooksPath=' + existing)
@@ -358,6 +405,9 @@ def install(repo, scopes):
               'assets': {p: hashlib.sha256(c).hexdigest() for p, c in sorted(assets.items())}}
     for path, content in assets.items():
         atomic_write(repo / path, content, 0o644 if path == CONTROL + '/.gitattributes' else 0o755)
+    if not tracks_exec_bit(repo):
+        # The filesystem cannot carry +x here, so record it in the index for every clone.
+        git(repo, 'add', '--chmod=+x', '--', *sorted(p for p in assets if p != CONTROL + '/.gitattributes'))
     atomic_write(repo / CONFIG, (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode(), 0o644)
     (repo / 'docs/features').mkdir(parents=True, exist_ok=True)
     git(repo, 'config', '--local', 'core.hooksPath', hook_path)
@@ -427,4 +477,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # Pipes otherwise use the Windows ANSI code page.
     raise SystemExit(main())

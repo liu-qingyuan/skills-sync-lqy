@@ -57,7 +57,7 @@ class ProducerToolAdapter:
             raise ProducerContractError(f"target repository is not a directory: {resolved}")
         repository_result = subprocess.run(
             ["git", "-C", str(resolved), "rev-parse", "--show-toplevel"],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -66,7 +66,7 @@ class ProducerToolAdapter:
         repository_root = Path(repository_result.stdout.strip()).resolve()
         remote_result = subprocess.run(
             ["git", "-C", str(repository_root), "remote"],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -100,7 +100,7 @@ class ProducerToolAdapter:
             command,
             cwd=self.repository,
             input=input_text,
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -155,7 +155,7 @@ class ProducerToolAdapter:
             command,
             cwd=self.repository,
             env=environment,
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -217,7 +217,7 @@ class ProducerToolAdapter:
     def _remote_url(repository: Path, remote: str) -> str | None:
         result = subprocess.run(
             ["git", "-C", str(repository), "remote", "get-url", remote],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )

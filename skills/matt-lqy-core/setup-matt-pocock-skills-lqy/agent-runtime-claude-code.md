@@ -35,6 +35,7 @@ python3 <skills-root>/ralph-plan-lqy/scripts/run_locked_ralph.py \
 - 结束信号：Open Ralph 只比较 worker 原始输出的最后一行，流式输出时那一行是 JSON 记录；`RALPH_CLAUDE_BINARY` 指向的 `claude_stream_worker.py` 原样转发流并在末尾补上最终回答的最后一行。去掉它，没有可领 Ticket 时循环会空转到 `--max-iterations`。
 - runner 负责 worktree lock；不要再套其他 runner。
 - 权限：Ralph 默认 `--allow-all`，Claude Code worker 因此以 `--dangerously-skip-permissions` 运行；无人值守循环无法回答权限提示。这不提供 sandbox，只在可信 worktree 中运行。
+- Windows（PowerShell）：用 `python` 代替 `python3`；没有 `env`，先 `$env:RALPH_PLAN_WORKER = "1"`，结束后 `Remove-Item Env:RALPH_PLAN_WORKER`；续行符 `\` 换成反引号或写成一行。Windows 不能把 `.py` 当 worker 可执行文件，因此去掉 `RALPH_CLAUDE_BINARY`，给 `ralph` 加 `--no-stream`：缓冲输出后最后一行就是最终回答。提示词经命令行参数传给 worker，`claude` 需是原生 `claude.exe`；npm 的 `claude.cmd` 经 cmd.exe 转发多行参数可能被截断。
 
 ## Review
 

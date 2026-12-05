@@ -91,7 +91,7 @@ triage 期间发布到 issue tracker 的每条评论或 issue **必须**以下�
 
 1. 把完整 agent brief 写入临时 Markdown 文件。文件必须以 triage AI 免责声明开头，并包含 `## Agent Brief`。
 2. 从 issue tracker 配置确认目标是 GitHub issue，并确认当前 request 不是 PR。
-3. 运行安装版 `triage-lqy` 自带的 publisher。`--repo` 必须是当前工作区的 exact worktree root。用户未指定 branch/base branch 时不要传对应参数；共享 resolver 会使用该 worktree 的 attached branch，优先使用其 remote upstream，缺少 remote upstream 或 detached 时回退 remote default，并固定 fetch 后的完整 base commit：
+3. 运行安装版 `triage-lqy` 自带的 publisher。`--repo` 必须是当前工作区的 exact worktree root。用户未指定 branch/base branch 时不要传对应参数；共享 resolver 会使用该 worktree 的 attached branch，优先使用其 remote upstream，缺少 remote upstream 或 detached 时回退 remote default，并固定 fetch 后的完整 base commit（Windows 上 `python3` 换成 `python`）：
 
    ```bash
    python3 <skills-root>/triage-lqy/scripts/publish_ready_issue.py \

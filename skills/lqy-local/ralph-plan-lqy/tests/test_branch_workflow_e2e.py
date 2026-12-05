@@ -12,6 +12,23 @@ import unittest
 from pathlib import Path
 
 
+def make_executable(path: Path) -> None:
+    """chmod +x; on Windows give an extensionless stub a setuptools `.exe` launcher instead."""
+    if os.name != "nt" or path.suffix:
+        path.chmod(0o755)
+        return
+    import shutil
+    import setuptools
+
+    source = path.read_text(encoding="utf-8")
+    if source.startswith("#!"):
+        source = source.split("\n", 1)[1]
+    # `-X utf8` makes the stub print UTF-8 like the real gh and git do.
+    path.with_name(path.name + "-script.py").write_text(f'#!"{sys.executable}" -X utf8\n{source}', encoding="utf-8")
+    shutil.copyfile(Path(setuptools.__file__).with_name("cli-64.exe"), path.with_name(path.name + ".exe"))
+    path.unlink()
+
+
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 PROVISIONER = SKILL_ROOT / "scripts" / "provision_workspace.py"
 ELIGIBILITY_GATE = SKILL_ROOT / "scripts" / "check_ready_issue_unblocked.py"
@@ -23,7 +40,7 @@ def run(*args: str, cwd: Path | None = None) -> str:
         args,
         cwd=cwd,
         check=True,
-        text=True,
+        text=True, encoding="utf-8",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     ).stdout.strip()
@@ -154,7 +171,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
             ),
             encoding="utf-8",
         )
-        stub.chmod(0o755)
+        make_executable(stub)
 
     def environment(self) -> dict[str, str]:
         env = os.environ.copy()
@@ -167,7 +184,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(PROVISIONER), "--repo", str(self.repo)],
             input=self.spec_body(branch),
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -179,7 +196,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
             [sys.executable, str(ELIGIBILITY_GATE), str(issue_number)],
             cwd=worktree,
             env=self.environment(),
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -222,7 +239,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                     branch = subprocess.run(
                         ["git", "branch", "--show-current"],
                         check=True,
-                        text=True,
+                        text=True, encoding="utf-8",
                         stdout=subprocess.PIPE,
                     ).stdout.strip()
                     backlog = subprocess.run(
@@ -234,7 +251,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                             "--jq", "sort_by(.number)[] | {number,title,body}",
                         ],
                         check=False,
-                        text=True,
+                        text=True, encoding="utf-8",
                         stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,
                     )
@@ -249,7 +266,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                             [sys.executable, os.environ["ELIGIBILITY_GATE"], str(number)],
                             cwd=root,
                             env=os.environ.copy(),
-                            text=True,
+                            text=True, encoding="utf-8",
                             stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE,
                         )
@@ -322,7 +339,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                 str(probe),
             ],
             env=env,
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -343,7 +360,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                 str(probe),
             ],
             env=env,
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -407,7 +424,7 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                 "-c",
                 "raise SystemExit(99)",
             ],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )

@@ -120,7 +120,7 @@ ENGLISH_COMMANDS = [
 
 
 def rel(path: Path) -> str:
-    return str(path.relative_to(ROOT))
+    return path.relative_to(ROOT).as_posix()
 
 
 def fail(errors: list[str], message: str) -> None:
@@ -128,7 +128,7 @@ def fail(errors: list[str], message: str) -> None:
 
 
 def read_frontmatter_name(skill_md: Path) -> str | None:
-    text = skill_md.read_text()
+    text = skill_md.read_text(encoding="utf-8")
     match = re.match(r"---\n(.*?)\n---\n", text, flags=re.S)
     if not match:
         return None
@@ -168,7 +168,7 @@ def check_installable_boundary(errors: list[str]) -> None:
 
 
 def check_readme_codex_setup_usage(errors: list[str]) -> None:
-    text = (ROOT / "README.md").read_text()
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
     required = "$setup-matt-pocock-skills-lqy"
     forbidden_preferred = "$setup-matt-pocock-skills-zh"
     slash = "/setup-matt-pocock-skills-lqy"
@@ -187,7 +187,7 @@ def check_lqy_layer_links(errors: list[str]) -> None:
         if not loc.exists():
             fail(errors, f"missing LOCALIZATION.md for LQY skill {rel(skill_dir)}")
             continue
-        provenance = loc.read_text()
+        provenance = loc.read_text(encoding="utf-8")
         zh_match = re.search(r"Chinese baseline path: `([^`]+)`", provenance)
         upstream_match = re.search(r"Upstream path: `([^`]+)`", provenance)
         if not zh_match:
@@ -207,7 +207,7 @@ def check_lqy_layer_links(errors: list[str]) -> None:
 
 
 def check_marketplace(errors: list[str]) -> None:
-    data = json.loads(MARKETPLACE.read_text())
+    data = json.loads(MARKETPLACE.read_text(encoding="utf-8"))
     listed: list[str] = []
     for plugin in data.get("plugins", []):
         for skill in plugin.get("skills", []):
@@ -234,7 +234,7 @@ def check_zh_baseline_links(errors: list[str]) -> None:
         if not loc.exists():
             fail(errors, f"missing LOCALIZATION.md for {rel(skill_dir)}")
             continue
-        match = re.search(r"Upstream path: `([^`]+)`", loc.read_text())
+        match = re.search(r"Upstream path: `([^`]+)`", loc.read_text(encoding="utf-8"))
         if not match:
             fail(errors, f"missing upstream path in {rel(loc)}")
             continue
@@ -254,7 +254,7 @@ def check_context_glossary(errors: list[str]) -> None:
     if not context.exists():
         fail(errors, "missing root GLOSSARY.md glossary for Matt zh terminology")
         return
-    text = context.read_text()
+    text = context.read_text(encoding="utf-8")
     for term in REQUIRED_CONTEXT_TERMS:
         if f"**{term}**" not in text:
             fail(errors, f"GLOSSARY.md missing required glossary term: {term}")
@@ -262,7 +262,7 @@ def check_context_glossary(errors: list[str]) -> None:
 
 def check_matt_body_clean(errors: list[str]) -> None:
     for skill_md in sorted(SKILLS.glob("matt-lqy-*/*-lqy/SKILL.md")) + sorted(ZH_BASELINE.glob("matt-zh-*/*-zh/SKILL.md")):
-        text = skill_md.read_text()
+        text = skill_md.read_text(encoding="utf-8")
         body = text.split("---", 2)[-1]
         for pattern in POLLUTION_PATTERNS:
             if pattern in body:
@@ -276,7 +276,7 @@ def check_matt_body_clean(errors: list[str]) -> None:
     for md in sorted(SKILLS.glob("matt-lqy-*/*-lqy/**/*.md")) + sorted(ZH_BASELINE.glob("matt-zh-*/*-zh/**/*.md")):
         if md.name == "LOCALIZATION.md":
             continue
-        text = md.read_text()
+        text = md.read_text(encoding="utf-8")
         for term in FORBIDDEN_ZH_TERMS:
             if term in text:
                 fail(errors, f"forbidden inconsistent term in {rel(md)}: {term}")
@@ -287,14 +287,14 @@ def check_translation_shape(errors: list[str]) -> None:
         loc = skill_md.with_name("LOCALIZATION.md")
         if not loc.exists():
             continue
-        match = re.search(r"Upstream path: `([^`]+)`", loc.read_text())
+        match = re.search(r"Upstream path: `([^`]+)`", loc.read_text(encoding="utf-8"))
         if not match:
             continue
         upstream_md = ROOT / match.group(1) / "SKILL.md"
         if not upstream_md.exists():
             continue
-        zh_lines = len(skill_md.read_text().splitlines())
-        up_lines = len(upstream_md.read_text().splitlines())
+        zh_lines = len(skill_md.read_text(encoding="utf-8").splitlines())
+        up_lines = len(upstream_md.read_text(encoding="utf-8").splitlines())
         # Frontmatter names/descriptions differ; allow small variance. Flag only likely truncation.
         if up_lines >= 20 and zh_lines < max(12, int(up_lines * 0.55)):
             fail(errors, f"possible incomplete translation: {rel(skill_md)} has {zh_lines} lines vs upstream {up_lines}")
@@ -304,7 +304,7 @@ def check_skill_documents(errors: list[str]) -> None:
     allowed = {"name", "description", "license", "allowed-tools", "metadata", "compatibility", "argument-hint", "disable-model-invocation", "when_to_use"}
     for skill_dir in list_skill_dirs(SKILLS):
         path = skill_dir / "SKILL.md"
-        match = re.match(r"^---\n(.*?)\n---(?:\n|$)", path.read_text(), flags=re.S)
+        match = re.match(r"^---\n(.*?)\n---(?:\n|$)", path.read_text(encoding="utf-8"), flags=re.S)
         if not match:
             fail(errors, f"invalid frontmatter block: {rel(path)}")
             continue
@@ -336,7 +336,7 @@ def check_skill_documents(errors: list[str]) -> None:
                 fail(errors, f"missing Codex invocation metadata: {rel(skill_dir)}")
             continue
         try:
-            metadata = yaml.safe_load(metadata_path.read_text())
+            metadata = yaml.safe_load(metadata_path.read_text(encoding="utf-8"))
         except yaml.YAMLError as error:
             fail(errors, f"invalid Codex metadata: {rel(metadata_path)}: {error}")
             continue
@@ -379,4 +379,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # Pipes otherwise use the Windows ANSI code page.
     raise SystemExit(main())

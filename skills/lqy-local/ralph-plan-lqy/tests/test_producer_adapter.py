@@ -10,6 +10,23 @@ from pathlib import Path
 from unittest.mock import patch
 
 
+def make_executable(path: Path) -> None:
+    """chmod +x; on Windows give an extensionless stub a setuptools `.exe` launcher instead."""
+    if os.name != "nt" or path.suffix:
+        path.chmod(0o755)
+        return
+    import shutil
+    import setuptools
+
+    source = path.read_text(encoding="utf-8")
+    if source.startswith("#!"):
+        source = source.split("\n", 1)[1]
+    # `-X utf8` makes the stub print UTF-8 like the real gh and git do.
+    path.with_name(path.name + "-script.py").write_text(f'#!"{sys.executable}" -X utf8\n{source}', encoding="utf-8")
+    shutil.copyfile(Path(setuptools.__file__).with_name("cli-64.exe"), path.with_name(path.name + ".exe"))
+    path.unlink()
+
+
 SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
 
@@ -48,7 +65,7 @@ class ProducerToolAdapterTests(unittest.TestCase):
     def write_script(self, name: str, source: str) -> Path:
         path = self.scripts / name
         path.write_text(f"#!/usr/bin/env python3\n{source}", encoding="utf-8")
-        path.chmod(0o755)
+        make_executable(path)
         return path
 
     def test_gh_runs_in_the_explicit_repository(self) -> None:
@@ -62,7 +79,7 @@ class ProducerToolAdapterTests(unittest.TestCase):
             "print(pathlib.Path.cwd())\n",
             encoding="utf-8",
         )
-        gh.chmod(0o755)
+        make_executable(gh)
 
         with patch.dict(
             os.environ,
@@ -93,7 +110,7 @@ class ProducerToolAdapterTests(unittest.TestCase):
             "'environment_repo': os.environ.get('GH_REPO')}))\n",
             encoding="utf-8",
         )
-        gh.chmod(0o755)
+        make_executable(gh)
         with patch.dict(os.environ, {"GH_REPO": "wrong/project", "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}):
             result = json.loads(adapter.gh("issue", "list", "--state", "open"))
         self.assertEqual("github.com/example/project", result["target"])
@@ -118,7 +135,7 @@ class ProducerToolAdapterTests(unittest.TestCase):
             "    raise SystemExit(2)\n",
             encoding="utf-8",
         )
-        gh.chmod(0o755)
+        make_executable(gh)
         log_file = self.root / "gh.log"
         with patch.dict(os.environ, {
             "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
@@ -127,7 +144,7 @@ class ProducerToolAdapterTests(unittest.TestCase):
         }):
             self.adapter.gh("issue", "create", "--title", "First")
             self.adapter.gh("issue", "create", "--title", "Second")
-        calls = [json.loads(line) for line in log_file.read_text().splitlines()]
+        calls = [json.loads(line) for line in log_file.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(
             [
                 ["repo", "view", "github.com/example/project", "--json", "nameWithOwner"],

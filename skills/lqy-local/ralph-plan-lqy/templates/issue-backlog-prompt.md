@@ -31,7 +31,7 @@ gh issue list \
 
 父级 spec 不是实现任务。backlog 查询先过滤标题以 `Spec:` 开头的 issue；gate 还会跳过正文仍是 spec 模板的候选。只有具体 Ticket 才能交给 `$implement-lqy`。
 
-对每个候选 issue 运行（`<skills-root>` 见 `docs/agents/agent-runtime.md`）：
+对每个候选 issue 运行（`<skills-root>` 见 `docs/agents/agent-runtime.md`；Windows 上 `python3` 换成 `python`）：
 
 ```bash
 python3 <skills-root>/ralph-plan-lqy/scripts/check_ready_issue_unblocked.py <N>

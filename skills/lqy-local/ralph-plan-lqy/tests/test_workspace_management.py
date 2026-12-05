@@ -5,10 +5,23 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+
+
+def symlinks_supported() -> bool:
+    with tempfile.TemporaryDirectory() as probe:
+        try:
+            (Path(probe) / "link").symlink_to("target")
+        except OSError:
+            return False
+    return True
+
+
+NEEDS_SYMLINKS = unittest.skipUnless(symlinks_supported(), "creating symlinks needs Windows Developer Mode or admin rights")
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +34,7 @@ def run(*args: str, cwd: Path | None = None) -> str:
         args,
         cwd=cwd,
         check=True,
-        text=True,
+        text=True, encoding="utf-8",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     ).stdout.strip()
@@ -59,13 +72,13 @@ class GitRepoFixture(unittest.TestCase):
         branch: str = "main",
         allow_base_drift: bool = False,
     ) -> subprocess.CompletedProcess[str]:
-        command = ["python3", str(PROVISIONER), "--repo", str(self.repo)]
+        command = [sys.executable, str(PROVISIONER), "--repo", str(self.repo)]
         if allow_base_drift:
             command.append("--allow-base-drift")
         return subprocess.run(
             command,
             input=self.contract_body(branch=branch),
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -213,6 +226,7 @@ class WorkspaceProvisionerCliTests(GitRepoFixture):
         self.assertFalse((worktree / ".codex" / "config.toml").exists())
         self.assertEqual("", run("git", "status", "--porcelain", cwd=worktree))
 
+    @NEEDS_SYMLINKS
     def test_symlinked_codex_config_directory_is_rejected(self) -> None:
         outside = self.root / "outside-codex"
         outside.mkdir()
@@ -398,16 +412,16 @@ class LockedRalphRunnerCliTests(GitRepoFixture):
         )
         return subprocess.Popen(
             [
-                "python3",
+                sys.executable,
                 str(LOCKED_RUNNER),
                 "--worktree",
                 str(worktree),
                 "--",
-                "python3",
+                sys.executable,
                 "-c",
                 child,
             ],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -421,16 +435,16 @@ class LockedRalphRunnerCliTests(GitRepoFixture):
 
         contender = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 str(LOCKED_RUNNER),
                 "--worktree",
                 str(self.repo),
                 "--",
-                "python3",
+                sys.executable,
                 "-c",
                 "raise SystemExit(99)",
             ],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -441,6 +455,7 @@ class LockedRalphRunnerCliTests(GitRepoFixture):
         stdout, stderr = holder.communicate(timeout=5)
         self.assertEqual(0, holder.returncode, stdout + stderr)
 
+    @unittest.skipIf(os.name == "nt", "Windows cannot hand the lock to the child; the wrapper holds it")
     def test_child_keeps_lock_after_wrapper_is_killed(self) -> None:
         marker = self.root / "orphan-ready"
         release = self.root / "release-orphan"
@@ -468,16 +483,16 @@ class LockedRalphRunnerCliTests(GitRepoFixture):
 
         contender = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 str(LOCKED_RUNNER),
                 "--worktree",
                 str(self.repo),
                 "--",
-                "python3",
+                sys.executable,
                 "-c",
                 "raise SystemExit(99)",
             ],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -512,16 +527,16 @@ class LockedRalphRunnerCliTests(GitRepoFixture):
     def test_child_runs_in_worktree_and_exit_code_is_forwarded(self) -> None:
         result = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 str(LOCKED_RUNNER),
                 "--worktree",
                 str(self.repo),
                 "--",
-                "python3",
+                sys.executable,
                 "-c",
                 "import pathlib; print(pathlib.Path.cwd()); raise SystemExit(7)",
             ],
-            text=True,
+            text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )

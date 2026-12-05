@@ -3,20 +3,55 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import os
+import shutil
 import signal
 import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from types import FrameType
+from typing import IO
+
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import msvcrt
+else:
+    import fcntl
+
+# Windows locks byte ranges, not files: lock one byte far past the PID text so writes never touch it.
+WINDOWS_LOCK_OFFSET = 1 << 30
+
+
+def try_lock(lock_file: IO[str]) -> bool:
+    """Take a non-blocking exclusive OS lock; the OS releases it when the holder exits."""
+    try:
+        if WINDOWS:
+            lock_file.seek(WINDOWS_LOCK_OFFSET)
+            msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
+
+
+def windows_command_line(command: Sequence[str]) -> str | list[str]:
+    """Resolve npm `.cmd` shims, which CreateProcess only starts through cmd.exe."""
+    program = shutil.which(command[0]) or command[0]
+    if not program.lower().endswith((".cmd", ".bat")):
+        return [program, *command[1:]]
+    if any(c in arg for arg in command for c in '"%\r\n'):
+        raise OSError(f"cannot pass quotes, `%` or newlines through `{program}` safely")
+    # Quote every argument so cmd.exe keeps <, >, & and | literal.
+    return " ".join(f'"{arg}"' for arg in (program, *command[1:]))
 
 
 def git_worktree_root(path: Path) -> Path:
     result = subprocess.run(
         ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
         text=True,
+        encoding="utf-8",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -33,9 +68,7 @@ def run_locked(worktree: Path, command: Sequence[str]) -> int:
     lock_path = state_dir / "worker.lock"
 
     with lock_path.open("a+", encoding="utf-8") as lock_file:
-        try:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+        if not try_lock(lock_file):
             print(f"LOCK BUSY: another Ralph worker holds `{lock_path}`", file=sys.stderr)
             return 2
 
@@ -44,17 +77,26 @@ def run_locked(worktree: Path, command: Sequence[str]) -> int:
         lock_file.write(f"pid={os.getpid()}\n")
         lock_file.flush()
 
-        child = subprocess.Popen(
-            command,
-            cwd=root,
-            start_new_session=True,
-            pass_fds=(lock_file.fileno(),),
-        )
+        if WINDOWS:
+            # Windows cannot hand the lock to the child, so the lock lives exactly as long as this wrapper.
+            child = subprocess.Popen(windows_command_line(command), cwd=root)
+        else:
+            child = subprocess.Popen(
+                command,
+                cwd=root,
+                start_new_session=True,
+                pass_fds=(lock_file.fileno(),),
+            )
         previous_handlers: dict[int, signal.Handlers] = {}
 
         def forward(signum: int, _frame: FrameType | None) -> None:
-            if child.poll() is None:
+            if child.poll() is not None:
+                return
+            if not WINDOWS:
                 os.killpg(child.pid, signum)
+            elif signum != signal.SIGINT:
+                # Ctrl+C already reaches the child through the shared console.
+                child.terminate()
 
         for signum in (signal.SIGINT, signal.SIGTERM):
             previous_handlers[signum] = signal.getsignal(signum)
@@ -88,4 +130,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")  # Pipes otherwise use the Windows ANSI code page.
     raise SystemExit(main())
