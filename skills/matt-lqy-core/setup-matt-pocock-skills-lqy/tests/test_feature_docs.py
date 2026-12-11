@@ -455,6 +455,23 @@ class FeatureDocsContract(unittest.TestCase):
         self.assertIn('UNSUPPORTED_FILE lib/export.js', self.cli('check').stderr)
         self.success('check', '--staged')
 
+    def test_a_project_pre_commit_runs_after_the_record_check_without_touching_the_gate(self):
+        self.baseline()
+        project = self.repo / '.githooks/pre-commit'
+        project.parent.mkdir()
+        project.write_text('#!/bin/sh\necho "project check failed" >&2\nexit 1\n', encoding='utf-8', newline='\n')
+        project.chmod(0o755)
+        (self.repo / 'notes.txt').write_text('unmanaged\n', encoding='utf-8', newline='\n')
+        self.git('add', '.')
+        self.git('add', '--chmod=+x', '.githooks/pre-commit')
+        refused = self.git('commit', '-m', 'blocked by the project check', ok=False)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn('project check failed', refused.stderr)
+        project.write_text('#!/bin/sh\nexit 0\n', encoding='utf-8', newline='\n')
+        self.git('add', '.githooks/pre-commit')
+        self.git('commit', '-m', 'project check passes')
+        self.success('check', '--ref', 'HEAD')
+
     def test_custom_hooks_are_not_overwritten_or_partially_installed(self):
         hook = self.repo / '.git/hooks/pre-commit'
         hook.write_text('#!/bin/sh\nexit 0\n', encoding='utf-8', newline='\n')

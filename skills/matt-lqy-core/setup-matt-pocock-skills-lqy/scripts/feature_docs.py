@@ -364,7 +364,9 @@ def install(repo, scopes):
     assets[CONTROL + '/run'] = launcher.encode()
     assets[CONTROL + '/hooks/pre-commit'] = (
         '#!/bin/sh\nset -eu\nroot="$(git rev-parse --show-toplevel)"\n'
-        'exec "$root/.feature-docs/run" check --staged\n').encode()
+        '"$root/.feature-docs/run" check --staged\n'
+        '# Project-owned checks live outside the gate, so adding one never alters these managed assets.\n'
+        'if [ -x "$root/.githooks/pre-commit" ]; then exec "$root/.githooks/pre-commit"; fi\n').encode()
     assets[CONTROL + '/hooks/pre-push'] = (
         '#!/bin/sh\nset -eu\nroot="$(git rev-parse --show-toplevel)"\n'
         'while read -r local_ref local_oid remote_ref remote_oid; do\n'

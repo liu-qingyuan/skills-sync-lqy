@@ -39,7 +39,7 @@ Feature 门禁默认开启，不需要单独激活或授权标记；setup 和已
 python3 <setup-skill>/scripts/feature_docs.py --repo <project> install --scope '<code-glob>' --scope '<test-glob>'
 ```
 
-`install --scope` 只追加范围；从新版 setup 工具执行 `install` 升级，保留范围与业务页。记录不放 `.agents/skills/`；门禁资产随项目提交，不忽略。clone 后 `./.feature-docs/run install` 恢复 hooks。
+`install --scope` 只追加范围；从新版 setup 工具执行 `install` 升级，保留范围与业务页。记录不放 `.agents/skills/`；门禁资产随项目提交，不忽略。clone 后 `./.feature-docs/run install` 恢复 hooks。项目自己的提交前检查放在可执行的 `.githooks/pre-commit`（随项目提交、不归门禁管）：门禁检查通过后由受管 pre-commit 接着运行，失败同样拒绝提交；不要为此改动 `.feature-docs/` 下的受管资产。
 
 Windows：上面的 `python3` 换成 `python`；`./.feature-docs/run` 是 `/bin/sh` 脚本，在 Git Bash 里运行（PowerShell 不能直接执行）。hooks 由 Git for Windows 自带的 sh 运行；文件系统不记录可执行位，`install` 会把门禁资产以 `+x` 暂存，保证其他平台 clone 后可执行。
 
