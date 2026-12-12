@@ -5,7 +5,7 @@
     "setup",
     "scripts/tests/test_skill_maintenance.py"
   ],
-  "fingerprint": "sha256:97b1a46eb3e9890494fd17099ae09d13ed97ae4f50c0098e76ab73ea0fe3f3e0"
+  "fingerprint": "sha256:cd5cfc8136ac3a373a3afde691f903a5c292e163d42bddcf6d3b52414b69b371"
 }
 ---
 

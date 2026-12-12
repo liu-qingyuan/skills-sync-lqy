@@ -95,21 +95,15 @@ def issue_from_gh_json(payload: dict[str, Any]) -> IssueInfo:
     return IssueInfo(
         number=int(payload["number"]),
         title=str(payload.get("title", "")),
-        state=str(payload.get("state", "")),
+        state=str(payload.get("state", "")).upper(),  # REST uses open/closed.
         labels=labels,
         body=str(payload.get("body") or ""),
     )
 
 
 def gh_issue_view(issue_number: int) -> IssueInfo:
-    cmd = [
-        "gh",
-        "issue",
-        "view",
-        str(issue_number),
-        "--json",
-        "number,title,state,labels,body",
-    ]
+    # gh fills {owner}/{repo} from the current repository.
+    cmd = ["gh", "api", f"repos/{{owner}}/{{repo}}/issues/{issue_number}"]
     completed = subprocess.run(cmd, check=False, capture_output=True, text=True, encoding="utf-8")
     if completed.returncode != 0:
         message = (completed.stderr or completed.stdout).strip()

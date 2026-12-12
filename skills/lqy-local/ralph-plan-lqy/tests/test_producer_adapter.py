@@ -74,9 +74,8 @@ class ProducerToolAdapterTests(unittest.TestCase):
         gh = bin_dir / "gh"
         gh.write_text(
             "#!/usr/bin/env python3\n"
-            "import os, pathlib\n"
-            "print(os.environ.get('GH_REPO', '<unset>'))\n"
-            "print(pathlib.Path.cwd())\n",
+            "import json, os, pathlib\n"
+            "print(json.dumps([{'body': os.environ.get('GH_REPO', '<unset>')}, {'body': str(pathlib.Path.cwd())}]))\n",
             encoding="utf-8",
         )
         make_executable(gh)
@@ -88,9 +87,9 @@ class ProducerToolAdapterTests(unittest.TestCase):
                 "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
             },
         ):
-            output = self.adapter.gh("repo", "view")
+            output = self.adapter.issue_comments(10)
 
-        self.assertEqual(["<unset>", str(self.repo.resolve())], output.splitlines())
+        self.assertEqual(("<unset>", str(self.repo.resolve())), output)
 
     def test_issue_calls_bind_origin_despite_upstream_and_wrong_environment(self) -> None:
         subprocess.run(
@@ -105,17 +104,17 @@ class ProducerToolAdapterTests(unittest.TestCase):
             "#!/usr/bin/env python3\n"
             "import json, os, pathlib, sys\n"
             "args = sys.argv[1:]\n"
-            "target = args[args.index('--repo') + 1] if '--repo' in args else 'upstream/project'\n"
-            "print(json.dumps({'target': target, 'cwd': str(pathlib.Path.cwd()), "
-            "'environment_repo': os.environ.get('GH_REPO')}))\n",
+            "target = args[args.index('--hostname') + 1] + '/' + args[1] if '--hostname' in args else 'upstream/project'\n"
+            "print(json.dumps([{'body': target}, {'body': str(pathlib.Path.cwd())}, "
+            "{'body': str(os.environ.get('GH_REPO'))}]))\n",
             encoding="utf-8",
         )
         make_executable(gh)
         with patch.dict(os.environ, {"GH_REPO": "wrong/project", "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}):
-            result = json.loads(adapter.gh("issue", "list", "--state", "open"))
-        self.assertEqual("github.com/example/project", result["target"])
-        self.assertEqual(str(self.repo.resolve()), result["cwd"])
-        self.assertIsNone(result["environment_repo"])
+            target, cwd, environment_repo = adapter.issue_comments(7)
+        self.assertEqual("github.com/repos/example/project/issues/7/comments?per_page=100", target)
+        self.assertEqual(str(self.repo.resolve()), cwd)
+        self.assertEqual("None", environment_repo)
 
     def test_first_create_verifies_bound_target_once_before_mutating(self) -> None:
         bin_dir = self.root / "bin"
@@ -125,12 +124,13 @@ class ProducerToolAdapterTests(unittest.TestCase):
             "#!/usr/bin/env python3\n"
             "import json, os, pathlib, sys\n"
             "args = sys.argv[1:]\n"
+            "stdin = sys.stdin.read() if '--input' in args else None\n"
             "with pathlib.Path(os.environ['TEST_GH_LOG']).open('a') as log:\n"
-            "    log.write(json.dumps(args) + '\\n')\n"
-            "if args[:2] == ['repo', 'view']:\n"
+            "    log.write(json.dumps([args, stdin and json.loads(stdin)]) + '\\n')\n"
+            "if args == ['api', 'repos/example/project', '--hostname', 'github.com']:\n"
             "    print(os.environ['TEST_VIEW_RESPONSE'])\n"
-            "elif args[:2] == ['issue', 'create']:\n"
-            "    print('https://github.com/example/project/issues/42')\n"
+            "elif args[:4] == ['api', 'repos/example/project/issues', '--method', 'POST']:\n"
+            "    print(json.dumps({'number': 42, 'html_url': 'https://github.com/example/project/issues/42'}))\n"
             "else:\n"
             "    raise SystemExit(2)\n",
             encoding="utf-8",
@@ -140,46 +140,73 @@ class ProducerToolAdapterTests(unittest.TestCase):
         with patch.dict(os.environ, {
             "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
             "TEST_GH_LOG": str(log_file),
-            "TEST_VIEW_RESPONSE": json.dumps({"nameWithOwner": "Example/Project"}),
+            "TEST_VIEW_RESPONSE": json.dumps({"full_name": "Example/Project"}),
         }):
-            self.adapter.gh("issue", "create", "--title", "First")
-            self.adapter.gh("issue", "create", "--title", "Second")
+            first = self.adapter.create_issue("First", "one")
+            self.adapter.create_issue("Second", "two")
+        self.assertEqual((42, "https://github.com/example/project/issues/42"), first)
         calls = [json.loads(line) for line in log_file.read_text(encoding="utf-8").splitlines()]
+        create = ["api", "repos/example/project/issues", "--method", "POST", "--input", "-", "--hostname", "github.com"]
         self.assertEqual(
             [
-                ["repo", "view", "github.com/example/project", "--json", "nameWithOwner"],
-                ["issue", "create", "--title", "First", "--repo", "github.com/example/project"],
-                ["issue", "create", "--title", "Second", "--repo", "github.com/example/project"],
+                [["api", "repos/example/project", "--hostname", "github.com"], None],
+                [create, {"title": "First", "body": "one"}],
+                [create, {"title": "Second", "body": "two"}],
             ],
             calls,
         )
 
     def test_failed_target_check_never_creates_and_is_retried(self) -> None:
-        for response in ("{}", "[]", '{"nameWithOwner": 7}', '{"nameWithOwner": "upstream/project"}', "not-json"):
+        verify = ["gh", "api", "repos/example/project", "--hostname", "github.com"]
+        for response in ("{}", "[]", '{"full_name": 7}', '{"full_name": "upstream/project"}', "not-json"):
             with self.subTest(response=response):
                 adapter = ProducerToolAdapter(self.repo, skill_dir=self.skill_dir)
                 result = subprocess.CompletedProcess([], 0, response, "")
                 with patch("producer_adapter.subprocess.run", return_value=result) as run:
                     for _ in range(2):
                         with self.assertRaises(ProducerToolError):
-                            adapter.gh("issue", "create", "--title", "Unsafe")
+                            adapter.create_issue("Unsafe", "body")
                 self.assertEqual(2, run.call_count)
-                self.assertTrue(all(call.args[0] == ["gh", "repo", "view", "github.com/example/project", "--json", "nameWithOwner"] for call in run.call_args_list))
+                self.assertTrue(all(call.args[0] == verify for call in run.call_args_list))
         adapter = ProducerToolAdapter(self.repo, skill_dir=self.skill_dir)
         with patch("producer_adapter.subprocess.run", return_value=subprocess.CompletedProcess([], 1, "", "not reachable")) as run:
             with self.assertRaisesRegex(ProducerToolError, "not reachable"):
-                adapter.gh("issue", "create")
+                adapter.create_issue("Unsafe", "body")
         run.assert_called_once()
-        self.assertEqual("repo", run.call_args.args[0][1])
+        self.assertEqual(verify, run.call_args.args[0])
+
+    def test_issue_mutations_send_rest_calls_with_json_bodies(self) -> None:
+        ok = subprocess.CompletedProcess([], 0, "{}", "")
+        prefix = "repos/example/project/issues/5"
+        cases = [
+            (lambda: self.adapter.add_label(5, "ready-for-agent"), f"{prefix}/labels", "POST", {"labels": ["ready-for-agent"]}),
+            (lambda: self.adapter.remove_label(5, "needs info/x"), f"{prefix}/labels/needs%20info%2Fx", "DELETE", None),
+            (lambda: self.adapter.edit_body(5, "new body"), prefix, "PATCH", {"body": "new body"}),
+            (lambda: self.adapter.comment(5, "note"), f"{prefix}/comments", "POST", {"body": "note"}),
+            (lambda: self.adapter.close_issue(5), prefix, "PATCH", {"state": "closed"}),
+        ]
+        for call, endpoint, method, body in cases:
+            with self.subTest(endpoint=endpoint, method=method):
+                with patch("producer_adapter.subprocess.run", return_value=ok) as run:
+                    call()
+                expected = ["gh", "api", endpoint, "--method", method]
+                if body is not None:
+                    expected.extend(["--input", "-"])
+                self.assertEqual([*expected, "--hostname", "github.com"], run.call_args.args[0])
+                sent = run.call_args.kwargs["input"]
+                self.assertEqual(body, None if sent is None else json.loads(sent))
 
     def test_repository_binding_supports_https_ssh_and_unambiguous_remote(self) -> None:
         for remote_url in ("https://github.com/example/project.git", "git@github.com:example/project.git", "ssh://git@github.com/example/project.git"):
             with self.subTest(remote_url=remote_url):
                 subprocess.run(["git", "-C", str(self.repo), "remote", "set-url", "origin", remote_url], check=True)
                 adapter = ProducerToolAdapter(self.repo, skill_dir=self.skill_dir)
-                with patch("producer_adapter.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "ok", "")) as run:
-                    self.assertEqual("ok", adapter.gh("issue", "list"))
-                self.assertEqual(["gh", "issue", "list", "--repo", "github.com/example/project"], run.call_args.args[0])
+                with patch("producer_adapter.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "[]", "")) as run:
+                    self.assertEqual((), adapter.issue_comments(3))
+                self.assertEqual(
+                    ["gh", "api", "repos/example/project/issues/3/comments?per_page=100", "--paginate", "--hostname", "github.com"],
+                    run.call_args.args[0],
+                )
         subprocess.run(["git", "-C", str(self.repo), "remote", "rename", "origin", "fork"], check=True)
         self.assertEqual("github.com/example/project", ProducerToolAdapter(self.repo, skill_dir=self.skill_dir).github_repository)
         subprocess.run(["git", "-C", str(self.repo), "remote", "add", "upstream", "https://github.com/upstream/project.git"], check=True)
@@ -203,45 +230,36 @@ class ProducerToolAdapterTests(unittest.TestCase):
             "number": 10,
             "title": "Existing Ticket",
             "body": "## Parent\n\n#1",
-            "state": "OPEN",
+            "state": "open",
             "labels": [{"name": "ready-for-agent"}],
         }
-        with patch.object(self.adapter, "gh", return_value=json.dumps(issue)) as gh:
+        pull_request = {**issue, "number": 11, "pull_request": {"url": "x"}}
+        with patch.object(self.adapter, "_api", return_value=json.dumps(issue)) as api:
             snapshot = self.adapter.view_issue(10)
-        gh.assert_called_once_with(
-            "issue",
-            "view",
-            "10",
-            "--json",
-            "number,title,body,state,labels",
-        )
-        with patch.object(self.adapter, "gh", return_value=json.dumps([issue])) as gh:
+        api.assert_called_once_with("GET", "repos/{owner}/{repo}/issues/10", None)
+        # --paginate prints one array per page back to back.
+        pages = json.dumps([issue, pull_request]) + json.dumps([{**issue, "number": 12, "body": None}])
+        with patch.object(self.adapter, "_api", return_value=pages) as api:
             snapshots = self.adapter.list_issues()
-        gh.assert_called_once_with(
-            "issue",
-            "list",
-            "--state",
-            "all",
-            "--limit",
-            "100000",
-            "--json",
-            "number,title,body,state,labels",
-        )
+        api.assert_called_once_with("GET", "repos/{owner}/{repo}/issues?state=all&per_page=100", paginate=True)
 
         self.assertEqual(10, snapshot.number)
+        self.assertEqual("OPEN", snapshot.state)
         self.assertEqual(frozenset({"ready-for-agent"}), snapshot.labels)
-        self.assertEqual((snapshot,), snapshots)
+        self.assertEqual([10, 12], [item.number for item in snapshots])
+        self.assertEqual(snapshot, snapshots[0])
+        self.assertEqual("", snapshots[1].body)
 
     def test_issue_queries_reject_malformed_github_schema(self) -> None:
         malformed = {
             "number": 10,
             "title": "Existing Ticket",
             "body": "body",
-            "state": "OPEN",
+            "state": "open",
             "labels": ["ready-for-agent"],
         }
 
-        with patch.object(self.adapter, "gh", return_value=json.dumps([malformed])):
+        with patch.object(self.adapter, "_api", return_value=json.dumps([malformed])):
             with self.assertRaises(ProducerToolError):
                 self.adapter.list_issues()
 

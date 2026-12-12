@@ -1,21 +1,21 @@
 # issue tracker：GitHub
 
-此仓库使用 GitHub issues 跟踪请求、spec 和 Ticket。使用 `gh` CLI 进行所有操作。
+此仓库使用 GitHub issues 跟踪请求、spec 和 Ticket。使用 `gh api`（REST）进行所有操作；`{owner}/{repo}` 由 `gh` 按当前仓库填充。
 
 ## 惯例
 
-- **创建问题**：`gh issue create --title "..." --body "..."`。对多行体使用定界符。
-- **阅读问题**：`gh issue view <number> --json number,title,body,labels,comments`，读取完整标题、正文、标签和评论。
-- **列出问题**：`gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`，带有适当的 `--label` 和 `--state` 过滤器。
-- **对问题发表评论**：`gh issue comment <number> --body "..."`
-- **应用/删除标签**：`gh issue edit <number> --add-label "..."` / `gh issue edit <number> --remove-label "..."`
+- **创建问题**：`gh api repos/{owner}/{repo}/issues -f title="..." -f body="..."`。对多行体使用 `-F body=@<file>` 或定界符配 `-F body=@-`。
+- **阅读问题**：`gh api repos/{owner}/{repo}/issues/<number> --jq '{number, title, body, state, labels: [.labels[].name]}'` 和 `gh api repos/{owner}/{repo}/issues/<number>/comments --paginate --jq '.[].body'`，读取完整标题、正文、标签和评论。
+- **列出问题**：`gh api --paginate "repos/{owner}/{repo}/issues?state=open&per_page=100" --jq '[.[] | select(.pull_request | not) | {number, title, body, labels: [.labels[].name]}]'`，带有适当的 `labels=` 和 `state=` 查询参数；REST 列表含 PR，须按 `pull_request` 过滤；评论按“阅读问题”逐个读取。
+- **对问题发表评论**：`gh api repos/{owner}/{repo}/issues/<number>/comments -f body="..."`
+- **应用/删除标签**：`gh api repos/{owner}/{repo}/issues/<number>/labels -f "labels[]=..."` / `gh api --method DELETE repos/{owner}/{repo}/issues/<number>/labels/<label>`
 - **缺失标签**：仅用户显式运行 setup 时补齐配置缺项；不删除、重命名或覆盖已有标签，不顺手标记 issues 或启动 Ralph。
-- **关闭**：先用 `gh issue comment <number> --body "..."` 发布说明，成功后再运行 `gh issue close <number>`。已关闭 issue 的 `close --comment` 会丢弃评论却仍返回成功。
-- **Blocking**：使用 GitHub 原生 issue dependencies。`gh` 2.94+ 可用 `gh issue create --blocked-by <n>,<n> ...` 或 `gh issue edit <child> --add-blocked-by <blocker>`；旧版本使用 `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`。database id 用 `gh api repos/<owner>/<repo>/issues/<n> --jq .id` 获取，不是 `#number` 或 `node_id`。原生依赖不可用时回退到正文 `Blocked by`；Ralph-ready 正文仍须保留下方固定契约。
-- **统计开放 blockers**：`gh api repos/<owner>/<repo>/issues/<n> --jq .issue_dependencies_summary.blocked_by` 只统计开放 blockers，0 表示无开放 blocker。`gh issue view <n> --json blockedBy` 也含已关闭项，须过滤：`--jq '[.blockedBy.nodes[] | select(.state == "OPEN")] | length'`。
+- **关闭**：先用 `gh api repos/{owner}/{repo}/issues/<number>/comments -f body="..."` 发布说明，成功后再运行 `gh api --method PATCH repos/{owner}/{repo}/issues/<number> -f state=closed`。
+- **Blocking**：使用 GitHub 原生 issue dependencies：`gh api --method POST repos/{owner}/{repo}/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`。database id 用 `gh api repos/{owner}/{repo}/issues/<n> --jq .id` 获取，不是 `#number` 或 `node_id`。原生依赖不可用时回退到正文 `Blocked by`；Ralph-ready 正文仍须保留下方固定契约。
+- **统计开放 blockers**：`gh api repos/{owner}/{repo}/issues/<n> --jq .issue_dependencies_summary.blocked_by` 只统计开放 blockers，0 表示无开放 blocker。
 - **Pull requests**：不进入 issue triage 状态机，不应用 triage 标签，也不进入 Ralph backlog；继续使用正常 review 流程。
 
-从 `git remote -v` 推断仓库。fork 中 `gh` 可能默认指向上游；每个会话首次 `gh issue create` 前，用 `gh repo view --json nameWithOwner` 核对实际目标。只向用户指定的目标仓库发布；若目标不符，先请用户确认，不向 skill 来源仓库误发业务 issue。
+从 `git remote -v` 推断仓库。fork 中 `gh` 可能默认指向上游；每个会话首次创建 issue 前，用 `gh api repos/{owner}/{repo} --jq .full_name` 核对实际目标。只向用户指定的目标仓库发布；若目标不符，先请用户确认，不向 skill 来源仓库误发业务 issue。
 
 ## 语言约定
 
@@ -62,15 +62,15 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 
 ## 当技能说“获取相关 ticket”时
 
-运行 `gh issue view <number> --json number,title,body,labels,comments`；先确认是 issue，而不是 PR。
+按“阅读问题”读取 `gh api repos/{owner}/{repo}/issues/<number>` 及其评论；先确认是 issue，而不是 PR（响应含 `pull_request` 字段即为 PR）。
 
 ## Wayfinding operations
 
 由 `wayfinder-lqy` 使用。map 和 Decision tickets 只用 wayfinder 标签，不带 `ready-for-agent` 或其它 triage 状态，不进入 Ralph。取得真实 ids 后再交叉引用；路线清晰后另用 to-spec / to-tickets 发布实施契约。
 
-- **Map**：一个带 `wayfinder:map` 标签的 issue，正文保存 Notes / Decisions-so-far / Fog。使用 `gh issue create --label wayfinder:map`。
-- **Child Ticket**：map 已取得 id 后，使用支持的 `gh issue create --parent <map-id>`。不可用时用真实 child ids 的 task list，并在 child body 引用真实 map id。Labels：`wayfinder:<type>`（`research`/`prototype`/`grilling`/`task`），不写占位链接。被 claim 后，把 Ticket assign 给驱动它的 dev。
+- **Map**：一个带 `wayfinder:map` 标签的 issue，正文保存 Notes / Decisions-so-far / Fog。使用 `gh api repos/{owner}/{repo}/issues -f title="..." -F body=@<file> -f "labels[]=wayfinder:map"`。
+- **Child Ticket**：map 已取得 id 后，创建 child 并用 `gh api --method POST repos/{owner}/{repo}/issues/<map-id>/sub_issues -F sub_issue_id=<child-db-id>` 挂为 sub-issue。不可用时用真实 child ids 的 task list，并在 child body 引用真实 map id。Labels：`wayfinder:<type>`（`research`/`prototype`/`grilling`/`task`），不写占位链接。被 claim 后，把 Ticket assign 给驱动它的 dev。
 - **Blocking**：见上方惯例中的 Blocking。每个 blocker 都关闭后，Ticket 才 unblocked。
-- **Frontier query**：列出 map 的 open children（`gh issue list --state open`，scope 到 map 的 sub-issues / task list），丢掉有 open blocker 的项（见“统计开放 blockers”，或正文 `Blocked by` 行里有 open issue）或已有 assignee 的项；map 顺序里的第一个胜出。
-- **Claim**：`gh issue edit <n> --add-assignee @me`，这是该会话的第一个 write。
-- **Resolve**：`gh issue comment <n> --body "<answer>"`，然后 `gh issue close <n>`，再向 map 的 Decisions-so-far 追加 context pointer（gist + link）。
+- **Frontier query**：列出 map 的 open children（`gh api repos/{owner}/{repo}/issues/<map-id>/sub_issues` 中 `state == "open"` 的项，或 map 的 task list），丢掉有 open blocker 的项（见“统计开放 blockers”，或正文 `Blocked by` 行里有 open issue）或已有 assignee 的项；map 顺序里的第一个胜出。
+- **Claim**：`gh api repos/{owner}/{repo}/issues/<n>/assignees -f "assignees[]=$(gh api user --jq .login)"`，这是该会话的第一个 write。
+- **Resolve**：`gh api repos/{owner}/{repo}/issues/<n>/comments -f body="<answer>"`，然后 `gh api --method PATCH repos/{owner}/{repo}/issues/<n> -f state=closed`，再向 map 的 Decisions-so-far 追加 context pointer（gist + link）。

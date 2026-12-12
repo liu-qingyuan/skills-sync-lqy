@@ -13,12 +13,9 @@
 运行：
 
 ```bash
-gh issue list \
-  --label ready-for-agent \
-  --state open \
-  --limit 1000 \
-  --json number,title \
-  --jq 'sort_by(.number) | map(select(.title | test("^\\s*Spec\\s*:"; "i") | not))[] | {number,title}'
+gh api --paginate \
+  'repos/{owner}/{repo}/issues?labels=ready-for-agent&state=open&sort=created&direction=asc&per_page=100' \
+  --jq 'sort_by(.number) | map(select((.pull_request | not) and (.title | test("^\\s*Spec\\s*:"; "i") | not)))[] | {number,title}'
 ```
 
 列表阶段只读取 compact 的 `number,title`，禁止在这里输出 `body` 或 comments；大正文会触发工具尾部截断并丢掉最小 issue numbers。每个候选的完整正文和评论在任务选择阶段逐票读取。
@@ -27,7 +24,7 @@ gh issue list \
 
 # 任务选择
 
-只挑选一个 issue。按 issue number 升序逐个检查；第一个通过 eligibility gate 的 issue 就领取。对每个候选先运行 `gh issue view <N> --comments`，读取完整正文和之前迭代留下的进度备注。
+只挑选一个 issue。按 issue number 升序逐个检查；第一个通过 eligibility gate 的 issue 就领取。对每个候选先运行 `gh api repos/{owner}/{repo}/issues/<N> --jq .body` 和 `gh api --paginate repos/{owner}/{repo}/issues/<N>/comments --jq '.[].body'`，读取完整正文和之前迭代留下的进度备注。
 
 父级 spec 不是实现任务。backlog 查询先过滤标题以 `Spec:` 开头的 issue；gate 还会跳过正文仍是 spec 模板的候选。只有具体 Ticket 才能交给 `$implement-lqy`。
 

@@ -149,7 +149,9 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                 with log.open("a", encoding="utf-8") as handle:
                     handle.write(json.dumps(args) + "\\n")
                 issues = json.loads(pathlib.Path(os.environ["GH_STUB_ISSUES"]).read_text(encoding="utf-8"))
-                if args[:2] == ["issue", "list"]:
+                prefix = "repos/{owner}/{repo}/issues"
+                endpoint = next((arg for arg in args if arg.startswith(prefix)), "")
+                if args[:1] == ["api"] and endpoint.startswith(prefix + "?"):
                     ready = [
                         issue
                         for issue in issues.values()
@@ -159,14 +161,15 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                     for issue in sorted(ready, key=lambda item: item["number"]):
                         print(json.dumps({key: issue[key] for key in ("number", "title", "body")}))
                     raise SystemExit(0)
-                if len(args) < 3 or args[:2] != ["issue", "view"]:
+                if args[:1] != ["api"] or not endpoint.startswith(prefix + "/"):
                     print("unsupported gh invocation", file=sys.stderr)
                     raise SystemExit(1)
-                issue = issues.get(args[2])
+                number = endpoint.removeprefix(prefix + "/")
+                issue = issues.get(number)
                 if issue is None:
-                    print(f"issue {args[2]} not found", file=sys.stderr)
+                    print(f"issue {number} not found", file=sys.stderr)
                     raise SystemExit(1)
-                print(json.dumps(issue))
+                print(json.dumps({**issue, "state": issue["state"].lower()}))
                 """
             ),
             encoding="utf-8",
@@ -244,10 +247,8 @@ class BranchWorkflowEndToEndTests(unittest.TestCase):
                     ).stdout.strip()
                     backlog = subprocess.run(
                         [
-                            "gh", "issue", "list",
-                            "--label", "ready-for-agent",
-                            "--state", "open",
-                            "--json", "number,title,body",
+                            "gh", "api", "--paginate",
+                            "repos/{owner}/{repo}/issues?labels=ready-for-agent&state=open&sort=created&direction=asc&per_page=100",
                             "--jq", "sort_by(.number)[] | {number,title,body}",
                         ],
                         check=False,

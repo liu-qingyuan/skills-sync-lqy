@@ -78,14 +78,6 @@ def validate_spec_structure(body: str) -> None:
         raise PublishError("spec template sections are out of order")
 
 
-def issue_number_from_url(output: str) -> tuple[int, str]:
-    url = output.strip().splitlines()[-1] if output.strip() else ""
-    match = re.search(r"/issues/(\d+)/?$", url)
-    if match is None:
-        raise OSError(f"gh issue create returned an unexpected URL: {url or '<empty>'}")
-    return int(match.group(1)), url
-
-
 def publish(repo: Path, title: str, body_file: Path) -> dict[str, object]:
     if not title.startswith("Spec: ") or not title.removeprefix("Spec: ").strip():
         raise PublishError("parent spec title must use `Spec: <short title>`")
@@ -96,15 +88,13 @@ def publish(repo: Path, title: str, body_file: Path) -> dict[str, object]:
     contract = tools.validate_git_contract(body)
     workspace = tools.provision_workspace(body, expected_branch=contract.branch)
 
-    number, url = issue_number_from_url(
-        tools.gh("issue", "create", "--title", title, "--body-file", str(body_file))
-    )
-    readback = tools.gh("issue", "view", str(number), "--json", "body", "--jq", ".body")
+    number, url = tools.create_issue(title, body)
+    readback = tools.issue_body(number)
     validate_spec_structure(readback)
     tools.validate_git_contract(readback)
     if readback.rstrip("\n") != body.rstrip("\n"):
         raise PublishError(f"issue #{number} body changed during publication; ready label was not applied")
-    tools.gh("issue", "edit", str(number), "--add-label", READY_LABEL)
+    tools.add_label(number, READY_LABEL)
     return {"label": READY_LABEL, "number": number, "url": url, "workspace": asdict(workspace)}
 
 

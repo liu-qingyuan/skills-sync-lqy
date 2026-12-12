@@ -145,12 +145,12 @@ class EligibilityGateCliTests(unittest.TestCase):
                 "#!/usr/bin/env python3\n"
                 "import json, os, sys\n"
                 "issues = json.loads(os.environ['TEST_ISSUES'])\n"
-                "expected = ['issue', 'view', sys.argv[3], '--json', 'number,title,state,labels,body']\n"
-                "if sys.argv[1:] != expected:\n"
+                "prefix = 'repos/{owner}/{repo}/issues/'\n"
+                "if len(sys.argv) != 3 or sys.argv[1] != 'api' or not sys.argv[2].startswith(prefix):\n"
                 "    print(f'unexpected gh argv: {sys.argv[1:]}', file=sys.stderr)\n"
                 "    raise SystemExit(2)\n"
-                "number = sys.argv[sys.argv.index('view') + 1]\n"
-                "print(json.dumps(issues[number]))\n",
+                "issue = issues[sys.argv[2].removeprefix(prefix)]\n"
+                "print(json.dumps({**issue, 'state': issue['state'].lower()}))\n",
                 encoding="utf-8",
             )
             git.write_text(

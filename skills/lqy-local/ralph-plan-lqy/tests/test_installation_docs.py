@@ -12,13 +12,15 @@ class InstallationDocsTests(unittest.TestCase):
     def test_default_prompt_has_compact_backlog_query(self) -> None:
         prompt = (SKILL_ROOT / "templates" / "issue-backlog-prompt.md").read_text(encoding="utf-8")
         backlog_command = prompt.split("# Backlog\n", 1)[1].split("```bash\n", 1)[1].split("```", 1)[0]
-        argv = shlex.split(backlog_command)
+        argv = shlex.split(backlog_command.replace("\\\n", " "))
 
-        self.assertEqual(["gh", "issue", "list"], argv[:3])
-        self.assertEqual("1000", argv[argv.index("--limit") + 1])
-        self.assertEqual("number,title", argv[argv.index("--json") + 1])
+        self.assertEqual(["gh", "api", "--paginate"], argv[:3])
         self.assertEqual(
-            r'sort_by(.number) | map(select(.title | test("^\\s*Spec\\s*:"; "i") | not))[] | {number,title}',
+            "repos/{owner}/{repo}/issues?labels=ready-for-agent&state=open&sort=created&direction=asc&per_page=100",
+            argv[3],
+        )
+        self.assertEqual(
+            r'sort_by(.number) | map(select((.pull_request | not) and (.title | test("^\\s*Spec\\s*:"; "i") | not)))[] | {number,title}',
             argv[argv.index("--jq") + 1],
         )
 

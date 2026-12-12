@@ -39,4 +39,4 @@ Oversized 有完整绿色增量需要交付时，由交付者读取同一文件�
 
 若实现已超出一个新上下文，或 broad review 暴露大量跨模块 findings，停止扩建。提交一个行为完整、测试通过的增量，记录剩余拆分并保持 issue open；不要增加 harness、抽象或 reviewer 来强行收敛。
 
-遵守 `docs/agents/issue-tracker.md` 的语言约定。多行 `gh issue comment` 使用 heredoc 或 `--body-file`。
+遵守 `docs/agents/issue-tracker.md` 的语言约定。多行评论用 `gh api repos/{owner}/{repo}/issues/<N>/comments -F body=@<file>`，或 heredoc 配 `-F body=@-`。

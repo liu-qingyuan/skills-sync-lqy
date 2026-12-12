@@ -132,27 +132,26 @@ class PublishSpecIssueCliTests(unittest.TestCase):
         gh.write_text(
             "#!/usr/bin/env python3\n"
             "import json, os, pathlib, sys\n"
+            "args = sys.argv[1:]\n"
+            "stdin = json.loads(sys.stdin.read()) if '--input' in args else None\n"
             "log = pathlib.Path(os.environ['TEST_GH_LOG'])\n"
             "with log.open('a', encoding='utf-8') as handle:\n"
-            "    handle.write(json.dumps({'argv': sys.argv[1:], 'cwd': str(pathlib.Path.cwd())}) + '\\n')\n"
-            "args = sys.argv[1:]\n"
-            "if args[:1] == ['issue']:\n"
-            "    if args.count('--repo') != 1 or args[args.index('--repo') + 1] != 'github.com/example/project':\n"
-            "        print(f'wrong issue target: {args}', file=sys.stderr); raise SystemExit(2)\n"
+            "    handle.write(json.dumps({'argv': args, 'input': stdin, 'cwd': str(pathlib.Path.cwd())}) + '\\n')\n"
+            "if args[:1] != ['api'] or args[-2:] != ['--hostname', 'github.com'] or not args[1].startswith('repos/example/project'):\n"
+            "    print(f'wrong target: {args}', file=sys.stderr); raise SystemExit(2)\n"
             "if os.environ.get('GH_REPO') is not None:\n"
             "    print('GH_REPO leaked', file=sys.stderr); raise SystemExit(2)\n"
-            "if args[:2] == ['repo', 'view']:\n"
-            "    if args != ['repo', 'view', 'github.com/example/project', '--json', 'nameWithOwner']:\n"
-            "        print(f'wrong target: {args}', file=sys.stderr); raise SystemExit(2)\n"
+            "if args == ['api', 'repos/example/project', '--hostname', 'github.com']:\n"
             "    if os.environ.get('TEST_FAIL_REPO_VIEW'):\n"
             "        print('repo view unavailable', file=sys.stderr); raise SystemExit(1)\n"
-            "    print(os.environ.get('TEST_VIEW_REPO_RESPONSE', '{\"nameWithOwner\": \"example/project\"}'))\n"
-            "elif args[:2] == ['issue', 'create']:\n"
-            "    print('https://github.com/example/project/issues/42')\n"
-            "elif args[:3] == ['issue', 'view', '42']:\n"
-            "    print(pathlib.Path(os.environ['TEST_VIEW_BODY']).read_text(encoding='utf-8'))\n"
-            "elif args[:3] == ['issue', 'edit', '42']:\n"
-            "    pass\n"
+            "    print(os.environ.get('TEST_VIEW_REPO_RESPONSE', '{\"full_name\": \"example/project\"}'))\n"
+            "elif args[1:4] == ['repos/example/project/issues', '--method', 'POST']:\n"
+            "    print(json.dumps({'number': 42, 'html_url': 'https://github.com/example/project/issues/42'}))\n"
+            "elif args[1:] == ['repos/example/project/issues/42', '--hostname', 'github.com']:\n"
+            "    body = pathlib.Path(os.environ['TEST_VIEW_BODY']).read_text(encoding='utf-8')\n"
+            "    print(json.dumps({'number': 42, 'title': 'Spec: Test flow', 'body': body, 'state': 'open', 'labels': []}))\n"
+            "elif args[1:4] == ['repos/example/project/issues/42/labels', '--method', 'POST']:\n"
+            "    print('[]')\n"
             "else:\n"
             "    print(f'unexpected gh argv: {args}', file=sys.stderr)\n"
             "    raise SystemExit(2)\n",
@@ -202,6 +201,18 @@ class PublishSpecIssueCliTests(unittest.TestCase):
             for line in self.log_file.read_text(encoding="utf-8").splitlines()
         ]
 
+    def operations(self) -> list[str]:
+        names = {
+            "repos/example/project": "repo",
+            "repos/example/project/issues": "create",
+            "repos/example/project/issues/42": "view",
+            "repos/example/project/issues/42/labels": "label",
+        }
+        return [names[call[1]] for call in self.calls()]
+
+    def inputs(self) -> list[object]:
+        return [json.loads(line)["input"] for line in self.log_file.read_text(encoding="utf-8").splitlines()]
+
     def call_cwds(self) -> list[str]:
         if not self.log_file.exists():
             return []
@@ -214,12 +225,11 @@ class PublishSpecIssueCliTests(unittest.TestCase):
         result = self.publish()
 
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        calls = self.calls()
-        self.assertEqual(["repo", "create", "view", "edit"], [call[0] if call[0] == 'repo' else call[1] for call in calls])
-        self.assertEqual(['repo', 'view', 'github.com/example/project', '--json', 'nameWithOwner'], calls[0])
-        self.assertNotIn("--label", calls[1])
-        self.assertEqual("ready-for-agent", calls[3][calls[3].index("--add-label") + 1])
-        self.assertEqual(["github.com/example/project"] * 3, [call[call.index("--repo") + 1] for call in calls[1:]])
+        self.assertEqual(["repo", "create", "view", "label"], self.operations())
+        self.assertEqual(["api", "repos/example/project", "--hostname", "github.com"], self.calls()[0])
+        inputs = self.inputs()
+        self.assertEqual({"title": "Spec: Test flow", "body": spec_body()}, inputs[1])
+        self.assertEqual({"labels": ["ready-for-agent"]}, inputs[3])
         self.assertEqual([str(self.repo.resolve())] * 4, self.call_cwds())
         output = json.loads(result.stdout)
         self.assertEqual(42, output["number"])
@@ -267,16 +277,15 @@ class PublishSpecIssueCliTests(unittest.TestCase):
         result = self.publish()
 
         self.assertEqual(3, result.returncode, result.stdout + result.stderr)
-        self.assertEqual(["repo", "create", "view"], [call[0] if call[0] == 'repo' else call[1] for call in self.calls()])
+        self.assertEqual(["repo", "create", "view"], self.operations())
 
     def test_repo_view_failure_or_mismatch_stops_before_create(self) -> None:
-        for setting, response in (("TEST_FAIL_REPO_VIEW", "1"), ("TEST_VIEW_REPO_RESPONSE", '{"nameWithOwner":"upstream/project"}'), ("TEST_VIEW_REPO_RESPONSE", "{}")):
+        for setting, response in (("TEST_FAIL_REPO_VIEW", "1"), ("TEST_VIEW_REPO_RESPONSE", '{"full_name":"upstream/project"}'), ("TEST_VIEW_REPO_RESPONSE", "{}")):
             with self.subTest(setting=setting, response=response):
                 self.env[setting] = response
                 result = self.publish()
                 self.assertNotEqual(0, result.returncode)
-                self.assertEqual([["repo", "view", "github.com/example/project", "--json", "nameWithOwner"]], self.calls())
-                self.assertFalse(any(call[0] == "issue" for call in self.calls()))
+                self.assertEqual(["repo"], self.operations())
                 self.log_file.unlink()
                 self.env.pop(setting)
 

@@ -21,7 +21,7 @@ description: 使用固定 LQY 默认值配置当前 GitHub 仓库的 issue track
 读取 `git remote -v`、`.git/config`、`AGENTS.md`、`CLAUDE.md`、`docs/agents/`（含已有 `agent-runtime.md`）和 `.gitignore`。
 
 - 没有 GitHub remote 时停止。
-- 已有 GitHub remote 时，运行 `gh repo view --json nameWithOwner` 核对目标仓库与可达性；失败则停止并说明缺项，不自动初始化或修改 remote。
+- 已有 GitHub remote 时，运行 `gh api repos/{owner}/{repo} --jq .full_name` 核对目标仓库与可达性；失败则停止并说明缺项，不自动初始化或修改 remote。
 - 存在 `GLOSSARY-MAP.md` 或未迁移的 `CONTEXT-MAP.md` 时停止；它需要 multi-context setup。
 - 除 agent runtime 外，不要求用户确认默认值。
 
@@ -102,6 +102,6 @@ Feature 门禁默认开启，不另行要求激活或授权标记。按 [feature
 
 ## 5. 标签与验证
 
-只有用户明确执行此 setup 时，读取 GitHub 现有标签并用 `gh label create` 补齐上述五个固定标签中缺失的项；不删除、重命名或覆盖已有标签，不顺手标记 issues 或启动 Ralph。创建失败时说明权限或错误，不擅自改 token / 凭据配置。
+只有用户明确执行此 setup 时，用 `gh api --paginate repos/{owner}/{repo}/labels --jq '.[].name'` 读取 GitHub 现有标签，并用 `gh api repos/{owner}/{repo}/labels -f name=<label> -f color=<hex>` 补齐上述五个固定标签中缺失的项；不删除、重命名或覆盖已有标签，不顺手标记 issues 或启动 Ralph。创建失败时说明权限或错误，不擅自改 token / 凭据配置。
 
 确认五个约定文档存在、`AGENTS.md` 只有一个 `## Agent skills` 区块、PR policy 为 Issues-only，且 `.gitignore` 包含四条规则。报告所选 agent runtime 与已写入的本地文件，以及修改文件及门禁的实际状态：已启用及纳管范围、待启用及缺少的条件，或明确关闭/冲突；不将暂缓报告成已安装，也不将指纹一致报告成业务测试通过。

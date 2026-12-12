@@ -8,7 +8,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -273,25 +272,12 @@ def render_ticket_body(
     )
 
 
-def issue_number_from_url(output: str) -> tuple[int, str]:
-    url = output.strip().splitlines()[-1] if output.strip() else ""
-    match = re.search(r"/issues/(\d+)/?$", url)
-    if match is None:
-        raise OSError(f"gh issue create returned an unexpected URL: {url or '<empty>'}")
-    return int(match.group(1)), url
-
-
 def create_ticket(
     tools: ProducerToolAdapter,
     draft: TicketDraft,
     body: str,
-    body_dir: Path,
 ) -> PublishedTicket:
-    body_file = body_dir / f"{draft.ticket_id}.md"
-    body_file.write_text(body, encoding="utf-8")
-    number, url = issue_number_from_url(
-        tools.gh("issue", "create", "--title", draft.title, "--body-file", str(body_file))
-    )
+    number, url = tools.create_issue(draft.title, body)
     return PublishedTicket(
         ticket_id=draft.ticket_id,
         number=number,
@@ -352,13 +338,13 @@ def apply_ready_labels(tools: ProducerToolAdapter, tickets: Sequence[PublishedTi
     applied: list[int] = []
     try:
         for ticket in reversed(tickets):
-            tools.gh("issue", "edit", str(ticket.number), "--add-label", READY_LABEL)
+            tools.add_label(ticket.number, READY_LABEL)
             applied.append(ticket.number)
     except OSError as exc:
         rollback_errors: list[str] = []
         for number in reversed(applied):
             try:
-                tools.gh("issue", "edit", str(number), "--remove-label", READY_LABEL)
+                tools.remove_label(number, READY_LABEL)
             except OSError as rollback_exc:
                 rollback_errors.append(str(rollback_exc))
         if rollback_errors:
@@ -397,38 +383,36 @@ def publish(
 
     published: list[PublishedTicket] = []
     internal_numbers: dict[str, int] = {}
-    with tempfile.TemporaryDirectory(prefix="to-tickets-lqy-") as temporary:
-        body_dir = Path(temporary)
-        gate_draft = publication_gate_draft(parent_number)
-        gate_body = render_ticket_body(
-            gate_draft,
+    gate_draft = publication_gate_draft(parent_number)
+    gate_body = render_ticket_body(
+        gate_draft,
+        parent_number=parent_number,
+        parent_title=parent.title,
+        internal_numbers={},
+        external_numbers={},
+        contract=parent_contract,
+        publication_gate=None,
+    )
+    publication_gate = create_ticket(tools, gate_draft, gate_body)
+    for draft in drafts:
+        body = render_ticket_body(
+            draft,
             parent_number=parent_number,
             parent_title=parent.title,
-            internal_numbers={},
-            external_numbers={},
+            internal_numbers=internal_numbers,
+            external_numbers=external_numbers,
             contract=parent_contract,
-            publication_gate=None,
+            publication_gate=publication_gate.number,
         )
-        publication_gate = create_ticket(tools, gate_draft, gate_body, body_dir)
-        for draft in drafts:
-            body = render_ticket_body(
-                draft,
-                parent_number=parent_number,
-                parent_title=parent.title,
-                internal_numbers=internal_numbers,
-                external_numbers=external_numbers,
-                contract=parent_contract,
-                publication_gate=publication_gate.number,
-            )
-            ticket = create_ticket(tools, draft, body, body_dir)
-            published.append(ticket)
-            internal_numbers[draft.ticket_id] = ticket.number
+        ticket = create_ticket(tools, draft, body)
+        published.append(ticket)
+        internal_numbers[draft.ticket_id] = ticket.number
 
     validate_published_set(tools, [publication_gate, *published], contract=parent_contract)
     apply_ready_labels(tools, published)
     validate_ready_labels(tools, published)
-    tools.gh("issue", "comment", str(publication_gate.number), "--body", "Ticket frontier 已完整验证并发布。")
-    tools.gh("issue", "close", str(publication_gate.number))
+    tools.comment(publication_gate.number, "Ticket frontier 已完整验证并发布。")
+    tools.close_issue(publication_gate.number)
     return {
         "label": READY_LABEL,
         "parent": parent_number,

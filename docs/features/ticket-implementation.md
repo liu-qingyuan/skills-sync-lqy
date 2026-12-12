@@ -14,7 +14,7 @@
     "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md",
     "skills/lqy-local/ralph-plan-lqy/tests/test_eligibility_gate.py"
   ],
-  "fingerprint": "sha256:605e3f1f9cedffb8f96c760d8f10091b5112ee7a6f07faebb712a177602c9803"
+  "fingerprint": "sha256:2f1a7ed0ee654d0d3a768abe01ef373e8711ecd8dc106323b495b80f4ec9e624"
 }
 ---
 
@@ -32,7 +32,7 @@ Spec 与 Ticket 的常规任务包含发布，写作、范围、批准、Git 契
 
 每个新 Ticket 派新的 worker 并使用全新上下文，只实施指定或已授权派发的一个 Ticket，沿用设计 gate、TDD、双轴 review。规划保留真实依赖并指出合理并行与资源冲突，发布后停止；Ralph 默认串行，可显式选择 implement-spec-subagent-lqy。新入口可由承接授权的主流程派发，首次派发前由用户选择工作区模式（自动当前分支、自动新分支、全部独立 worktree）；自动模式下安全独立的小任务可共享 worktree，独立提交/滚动整合用独立 worktree，共享规则在 `SHARED-WORKTREE.md` 中按需读取。worker 可在本票内做只读辅助；共享 worker 不操作 Git/index，独立 worker 可本地 commit。共享写入全部交回或暂停后，单一整合者对明确授权的单票/交付批次做有限双轴 review、完整验证及 Git/issue 收口后释放依赖；独立工作区可逐票滚动交付。记录门禁默认开启，尚未安装且未明确关闭时，在真实能力通过测试后由交付者在 review 前首次启用，新增记录与资产纳入同次交付；worker 仅交回就绪证据，不要求项目预先写授权标记。
 
-Ticket publisher 的 Parent 展示父 issue 标题与引用，识别子 Tickets 时兼容旧编号格式，不以父标题是否改名判断归属；既有 ready 子 Ticket 仍冻结 Git 合同。整组 ready 状态回读成功后，先独立评论、成功后关闭 publication gate；评论失败时 gate 保持 open。共享 GitHub adapter 优先从 origin（无 origin 时用唯一 remote）绑定目标，首次创建前核对可达性和仓库名，现有 producer 的 issue/API 调用显式定位该目标；fork 的默认上游与 `GH_REPO` 不改变目标。核对失败、目标歧义或响应不符时在创建前停止。
+Ticket publisher 的 Parent 展示父 issue 标题与引用，识别子 Tickets 时兼容旧编号格式，不以父标题是否改名判断归属；既有 ready 子 Ticket 仍冻结 Git 合同。整组 ready 状态回读成功后，先独立评论、成功后关闭 publication gate；评论失败时 gate 保持 open。共享 GitHub adapter 优先从 origin（无 origin 时用唯一 remote）绑定目标，首次创建前核对可达性和仓库名，现有 producer 的 issue/API 调用显式定位该目标；fork 的默认上游与 `GH_REPO` 不改变目标。核对失败、目标歧义或响应不符时在创建前停止。adapter、就绪检查与相关 skill 文档的 GitHub 操作统一用 `gh api` REST，不用 `gh issue/repo/label` 子命令（云端容器只放行 `gh api`）；REST 的 open/closed 转为 OPEN/CLOSED，列表排除 PR。
 
 ## 限制与剩余
 

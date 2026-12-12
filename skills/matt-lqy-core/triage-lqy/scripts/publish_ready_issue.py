@@ -8,7 +8,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -64,57 +63,20 @@ def load_producer_adapter(repo: Path) -> ProducerToolAdapter:
 
 
 def reject_pull_request(tools: ProducerToolAdapter, number: int) -> None:
-    output = tools.gh(
-        "api",
-        f"repos/{{owner}}/{{repo}}/issues/{number}",
-        "--jq",
-        'has("pull_request")',
-    ).strip()
-    if output == "true":
+    if tools.is_pull_request(number):
         raise PublishError(f"#{number} is a PR; triage PRs do not enter the Ralph issue backlog")
-    if output != "false":
-        raise OSError(f"gh api returned an unexpected PR marker for #{number}: {output or '<empty>'}")
-
-
-def issue_from_json(payload: dict[str, Any]) -> Issue:
-    try:
-        labels = frozenset(
-            str(label["name"])
-            for label in payload.get("labels", [])
-            if isinstance(label, dict) and label.get("name")
-        )
-        comments = tuple(
-            str(comment["body"])
-            for comment in payload.get("comments", [])
-            if isinstance(comment, dict) and "body" in comment
-        )
-        return Issue(
-            number=int(payload["number"]),
-            title=str(payload.get("title") or ""),
-            body=str(payload.get("body") or ""),
-            state=str(payload.get("state") or ""),
-            labels=labels,
-            comments=comments,
-        )
-    except (KeyError, TypeError, ValueError) as exc:
-        raise OSError("gh issue view returned malformed issue JSON") from exc
 
 
 def view_issue(tools: ProducerToolAdapter, number: int) -> Issue:
-    output = tools.gh(
-        "issue",
-        "view",
-        str(number),
-        "--json",
-        "number,title,body,state,labels,comments",
+    snapshot = tools.view_issue(number)
+    return Issue(
+        number=snapshot.number,
+        title=snapshot.title,
+        body=snapshot.body,
+        state=snapshot.state,
+        labels=snapshot.labels,
+        comments=tools.issue_comments(number),
     )
-    try:
-        payload = json.loads(output)
-    except json.JSONDecodeError as exc:
-        raise OSError(f"gh issue view {number} returned invalid JSON") from exc
-    if not isinstance(payload, dict):
-        raise OSError(f"gh issue view {number} returned a non-object JSON value")
-    return issue_from_json(payload)
 
 
 def validate_brief(brief: str) -> str:
@@ -194,7 +156,7 @@ def restore_status_labels(
     errors: list[str] = []
     for label in labels:
         try:
-            tools.gh("issue", "edit", str(number), "--add-label", label)
+            tools.add_label(number, label)
         except OSError as exc:
             errors.append(str(exc))
     return errors
@@ -205,9 +167,9 @@ def apply_ready_label(tools: ProducerToolAdapter, issue: Issue) -> tuple[str, ..
     completed_removals: list[str] = []
     try:
         for label in removed:
-            tools.gh("issue", "edit", str(issue.number), "--remove-label", label)
+            tools.remove_label(issue.number, label)
             completed_removals.append(label)
-        tools.gh("issue", "edit", str(issue.number), "--add-label", READY_LABEL)
+        tools.add_label(issue.number, READY_LABEL)
     except OSError as exc:
         rollback_errors = restore_status_labels(tools, issue.number, completed_removals)
         if rollback_errors:
@@ -223,7 +185,7 @@ def rollback_ready_label(
 ) -> list[str]:
     errors: list[str] = []
     try:
-        tools.gh("issue", "edit", str(issue.number), "--remove-label", READY_LABEL)
+        tools.remove_label(issue.number, READY_LABEL)
     except OSError as exc:
         errors.append(str(exc))
     errors.extend(restore_status_labels(tools, issue.number, removed))
@@ -258,11 +220,8 @@ def publish(
         raise OSError("shared Git contract validator changed the resolved contract")
     workspace = tools.provision_workspace(body, expected_branch=contract.branch)
 
-    with tempfile.TemporaryDirectory(prefix="triage-lqy-") as temporary:
-        body_file = Path(temporary) / "issue.md"
-        body_file.write_text(body, encoding="utf-8")
-        tools.gh("issue", "edit", str(number), "--body-file", str(body_file))
-    tools.gh("issue", "comment", str(number), "--body-file", str(brief_file))
+    tools.edit_body(number, body)
+    tools.comment(number, brief)
 
     prepared = view_issue(tools, number)
     validate_prepared_issue(tools, prepared, body=body, brief=brief)

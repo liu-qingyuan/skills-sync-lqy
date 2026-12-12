@@ -164,17 +164,29 @@ class PublishTicketSetCliTests(unittest.TestCase):
             "args = sys.argv[1:]\n"
             "if os.environ.get('GH_REPO') is not None:\n"
             "    print('GH_REPO leaked', file=sys.stderr); raise SystemExit(2)\n"
-            "if args[:1] == ['issue']:\n"
-            "    target = args[args.index('--repo') + 1] if '--repo' in args else 'github.com/upstream/project'\n"
-            "    if args.count('--repo') != 1 or target != 'github.com/example/project':\n"
-            "        print(f'wrong issue target: {target}', file=sys.stderr); raise SystemExit(2)\n"
+            "if args[:1] != ['api'] or args[-2:] != ['--hostname', 'github.com'] or not args[1].startswith('repos/example/project'):\n"
+            "    print(f'wrong API target: {args}', file=sys.stderr); raise SystemExit(2)\n"
             "expected_repo = pathlib.Path(os.environ['TEST_EXPECTED_REPO']).resolve()\n"
             "if pathlib.Path.cwd().resolve() != expected_repo:\n"
             "    print(f'wrong gh cwd: {pathlib.Path.cwd()}', file=sys.stderr)\n"
             "    raise SystemExit(2)\n"
+            "stdin = json.loads(sys.stdin.read()) if '--input' in args else None\n"
+            "method = args[args.index('--method') + 1] if '--method' in args else 'GET'\n"
+            "path = args[1].removeprefix('repos/example/project').split('/')[1:]\n"
+            "number = int(path[1]) if len(path) > 1 and path[1].isdigit() else None\n"
+            "if path == []: op = 'repo'\n"
+            "elif path[0].startswith('issues?') and '--paginate' in args: op = 'list'\n"
+            "elif path == ['issues'] and method == 'POST': op = 'create'\n"
+            "elif len(path) == 2 and method == 'GET': op = 'view'\n"
+            "elif path[2:] == ['labels'] and method == 'POST' and stdin == {'labels': ['ready-for-agent']}: op = 'label'\n"
+            "elif path[2:] == ['labels', 'ready-for-agent'] and method == 'DELETE': op = 'unlabel'\n"
+            "elif path[2:] == ['comments'] and method == 'POST': op = 'comment'\n"
+            "elif len(path) == 2 and method == 'PATCH' and stdin == {'state': 'closed'}: op = 'close'\n"
+            "else:\n"
+            "    print(f'unexpected gh argv: {args}', file=sys.stderr); raise SystemExit(2)\n"
             "log = pathlib.Path(os.environ['TEST_EVENT_LOG'])\n"
             "with log.open('a', encoding='utf-8') as handle:\n"
-            "    handle.write('gh ' + json.dumps(args) + '\\n')\n"
+            "    handle.write('gh ' + json.dumps({'op': op, 'number': number, 'argv': args, 'input': stdin}) + '\\n')\n"
             "issue_dir = pathlib.Path(os.environ['TEST_ISSUE_DIR'])\n"
             "labels_file = issue_dir / 'labels.json'\n"
             "labels = json.loads(labels_file.read_text(encoding='utf-8')) if labels_file.exists() else {}\n"
@@ -194,65 +206,52 @@ class PublishTicketSetCliTests(unittest.TestCase):
             "    if os.environ.get('TEST_MUTATE_READBACK') == str(number):\n"
             "        record['body'] += '\\n\\n## Changed\\n\\nRemote mutation.\\n'\n"
             "    return record\n"
-            "if args[:2] == ['repo', 'view']:\n"
-            "    if args != ['repo', 'view', 'github.com/example/project', '--json', 'nameWithOwner']:\n"
-            "        print(f'wrong repo view target: {args}', file=sys.stderr); raise SystemExit(2)\n"
+            "def rest(record):\n"
+            "    return {**record, 'state': record['state'].lower()}\n"
+            "if op == 'repo':\n"
             "    if os.environ.get('TEST_FAIL_REPO_VIEW'):\n"
             "        print('repo view unavailable', file=sys.stderr); raise SystemExit(1)\n"
-            "    print(os.environ.get('TEST_VIEW_REPO_RESPONSE', '{\"nameWithOwner\": \"example/project\"}'))\n"
-            "elif args[:2] == ['issue', 'view']:\n"
-            "    print(json.dumps(issue_data(int(args[2]))))\n"
-            "elif args[:2] == ['issue', 'list']:\n"
-            "    records = [issue_data(int(path.stem)) for path in sorted(issue_dir.glob('[0-9]*.json'))]\n"
+            "    print(os.environ.get('TEST_VIEW_REPO_RESPONSE', '{\"full_name\": \"example/project\"}'))\n"
+            "elif op == 'view':\n"
+            "    print(json.dumps(rest(issue_data(number))))\n"
+            "elif op == 'list':\n"
+            "    records = [rest(issue_data(int(path.stem))) for path in sorted(issue_dir.glob('[0-9]*.json'))]\n"
             "    if os.environ.get('TEST_REVERSE_ISSUE_LIST'):\n"
             "        records.reverse()\n"
-            "    print(json.dumps(records))\n"
-            "elif args[:2] == ['issue', 'create']:\n"
+            "    print(json.dumps(records[:1]) + json.dumps(records[1:]))\n"
+            "elif op == 'create':\n"
             "    existing = sorted(int(path.stem) for path in issue_dir.glob('[0-9]*.json'))\n"
             "    number = max([41, *existing]) + 1\n"
             "    if os.environ.get('TEST_FAIL_CREATE') == str(number):\n"
             "        print('requested create failure', file=sys.stderr)\n"
             "        raise SystemExit(1)\n"
-            "    title = args[args.index('--title') + 1]\n"
-            "    body_file = pathlib.Path(args[args.index('--body-file') + 1])\n"
-            "    record = {'number': number, 'title': title, 'body': body_file.read_text(encoding='utf-8'), 'state': 'OPEN'}\n"
+            "    record = {'number': number, 'title': stdin['title'], 'body': stdin['body'], 'state': 'OPEN'}\n"
             "    (issue_dir / f'{number}.json').write_text(json.dumps(record))\n"
-            "    print(f'https://github.com/example/project/issues/{number}')\n"
-            "elif args[:2] == ['issue', 'edit']:\n"
-            "    number = int(args[2])\n"
-            "    if '--add-label' in args:\n"
+            "    print(json.dumps({'number': number, 'html_url': f'https://github.com/example/project/issues/{number}'}))\n"
+            "elif op in ('label', 'unlabel'):\n"
+            "    if op == 'label':\n"
             "        if os.environ.get('TEST_FAIL_LABEL') == str(number):\n"
             "            print('requested label failure', file=sys.stderr)\n"
             "            raise SystemExit(1)\n"
             "        labels[str(number)] = ['ready-for-agent']\n"
-            "    elif '--remove-label' in args:\n"
+            "    else:\n"
             "        if os.environ.get('TEST_FAIL_REMOVE_LABEL') == str(number):\n"
             "            print('requested remove label failure', file=sys.stderr)\n"
             "            raise SystemExit(1)\n"
             "        labels[str(number)] = []\n"
-            "    else:\n"
-            "        print(f'unexpected edit argv: {args}', file=sys.stderr)\n"
-            "        raise SystemExit(2)\n"
             "    labels_file.write_text(json.dumps(labels))\n"
-            "elif args[:2] == ['issue', 'comment']:\n"
-            "    if os.environ.get('TEST_FAIL_COMMENT') == args[2]:\n"
+            "elif op == 'comment':\n"
+            "    if os.environ.get('TEST_FAIL_COMMENT') == str(number):\n"
             "        print('requested comment failure', file=sys.stderr)\n"
             "        raise SystemExit(1)\n"
-            "    if args[3] != '--body' or args[4] != 'Ticket frontier 已完整验证并发布。':\n"
-            "        print(f'unexpected comment argv: {args}', file=sys.stderr)\n"
+            "    if stdin != {'body': 'Ticket frontier 已完整验证并发布。'}:\n"
+            "        print(f'unexpected comment input: {stdin}', file=sys.stderr)\n"
             "        raise SystemExit(2)\n"
-            "elif args[:2] == ['issue', 'close']:\n"
-            "    if not args[2].isdigit():\n"
-            "        print(f'unexpected close argv: {args}', file=sys.stderr)\n"
-            "        raise SystemExit(2)\n"
-            "    number = int(args[2])\n"
+            "elif op == 'close':\n"
             "    record_path = issue_dir / f'{number}.json'\n"
             "    record = json.loads(record_path.read_text(encoding='utf-8'))\n"
             "    record['state'] = 'CLOSED'\n"
-            "    record_path.write_text(json.dumps(record))\n"
-            "else:\n"
-            "    print(f'unexpected gh argv: {args}', file=sys.stderr)\n"
-            "    raise SystemExit(2)\n",
+            "    record_path.write_text(json.dumps(record))\n",
             encoding="utf-8",
         )
         make_executable(gh)
@@ -357,7 +356,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         events = self.events()
         operations = [
-            "provision" if event.startswith("provision ") else json.loads(event[3:])[1]
+            "provision" if event.startswith("provision ") else json.loads(event[3:])["op"]
             for event in events
         ]
         self.assertEqual(
@@ -365,15 +364,15 @@ class PublishTicketSetCliTests(unittest.TestCase):
                 "view",
                 "list",
                 "provision",
-                "view",
+                "repo",
                 "create",
                 "create",
                 "create",
                 "view",
                 "view",
                 "view",
-                "edit",
-                "edit",
+                "label",
+                "label",
                 "view",
                 "view",
                 "comment",
@@ -392,13 +391,17 @@ class PublishTicketSetCliTests(unittest.TestCase):
         self.assertTrue(second_body.rstrip().endswith(git_section()))
         comment, close = [
             json.loads(event[3:]) for event in events
-            if event.startswith("gh ") and json.loads(event[3:])[1] in {"comment", "close"}
+            if event.startswith("gh ") and json.loads(event[3:])["op"] in {"comment", "close"}
         ]
-        self.assertEqual(["issue", "comment", "42", "--body", "Ticket frontier 已完整验证并发布。", "--repo", "github.com/example/project"], comment)
-        self.assertEqual(["issue", "close", "42", "--repo", "github.com/example/project"], close)
-        issue_calls = [json.loads(event[3:]) for event in events if event.startswith('gh ') and json.loads(event[3:])[0] == 'issue']
-        self.assertTrue(all(call[call.index('--repo') + 1] == 'github.com/example/project' for call in issue_calls))
-        self.assertEqual(['repo', 'view', 'github.com/example/project', '--json', 'nameWithOwner'], json.loads(next(event[3:] for event in events if event.startswith('gh ["repo"'))))
+        endpoint = "repos/example/project/issues/42"
+        tail = ["--input", "-", "--hostname", "github.com"]
+        self.assertEqual(["api", f"{endpoint}/comments", "--method", "POST", *tail], comment["argv"])
+        self.assertEqual({"body": "Ticket frontier 已完整验证并发布。"}, comment["input"])
+        self.assertEqual(["api", endpoint, "--method", "PATCH", *tail], close["argv"])
+        self.assertEqual(
+            ["api", "repos/example/project", "--hostname", "github.com"],
+            next(json.loads(event[3:])["argv"] for event in events if event.startswith("gh ") and json.loads(event[3:])["op"] == "repo"),
+        )
         self.assertEqual("CLOSED", self.issue(42)["state"])
         self.assertEqual({"43": ["ready-for-agent"], "44": ["ready-for-agent"]}, self.labels())
         output = json.loads(result.stdout)
@@ -420,7 +423,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
         result = self.publish()
 
         self.assertEqual(3, result.returncode, result.stdout + result.stderr)
-        self.assertEqual(["view"], [json.loads(event[3:])[1] for event in self.events()])
+        self.assertEqual(["view"], [json.loads(event[3:])["op"] for event in self.events()])
 
     def test_missing_mermaid_gate_stops_before_provisioning_or_creation(self) -> None:
         self.second_draft.write_text(
@@ -433,7 +436,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
 
         self.assertEqual(3, result.returncode, result.stdout + result.stderr)
         self.assertIn("missing `## Mermaid Gate`", result.stderr)
-        self.assertEqual(["view"], [json.loads(event[3:])[1] for event in self.events()])
+        self.assertEqual(["view"], [json.loads(event[3:])["op"] for event in self.events()])
 
     def test_cross_branch_external_blocker_is_rejected_before_provisioning(self) -> None:
         self.write_manifest(second_blockers=["#99"])
@@ -446,7 +449,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
 
         self.assertEqual(3, result.returncode, result.stdout + result.stderr)
         self.assertIn("branch `feature/other` does not match parent branch `main`", result.stderr)
-        self.assertEqual(["view", "list", "view"], [json.loads(event[3:])[1] for event in self.events()])
+        self.assertEqual(["view", "list", "view"], [json.loads(event[3:])["op"] for event in self.events()])
 
     def test_same_branch_external_blocker_with_different_base_is_allowed(self) -> None:
         self.write_manifest(second_blockers=["#99"])
@@ -489,14 +492,14 @@ class PublishTicketSetCliTests(unittest.TestCase):
         result = self.publish()
 
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn("list", [json.loads(event[3:])[1] for event in self.events() if event.startswith("gh ")])
+        self.assertIn("list", [json.loads(event[3:])["op"] for event in self.events() if event.startswith("gh ")])
         self.assertEqual(existing_before, self.issue(10))
         mutations = [
             json.loads(event[3:])
             for event in self.events()
-            if event.startswith("gh ") and json.loads(event[3:])[1] in {"edit", "close"}
+            if event.startswith("gh ") and json.loads(event[3:])["op"] in {"label", "unlabel", "close"}
         ]
-        self.assertNotIn("10", [args[2] for args in mutations])
+        self.assertNotIn(10, [args["number"] for args in mutations])
 
     def test_titled_ready_child_freezes_contract_even_after_parent_title_changes(self) -> None:
         self.env["TEST_PARENT_TITLE"] = "Spec: New title"
@@ -626,7 +629,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
         self.assertEqual(3, result.returncode, result.stdout + result.stderr)
         self.assertEqual(
             ["view", "list", "provision"],
-            [json.loads(event[3:])[1] if event.startswith("gh ") else "provision" for event in self.events()],
+            [json.loads(event[3:])["op"] if event.startswith("gh ") else "provision" for event in self.events()],
         )
 
     def test_malformed_provision_result_stops_before_creating_issues(self) -> None:
@@ -638,7 +641,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
         self.assertIn("incomplete", result.stderr)
         self.assertEqual(
             ["view", "list", "provision"],
-            [json.loads(event[3:])[1] if event.startswith("gh ") else "provision" for event in self.events()],
+            [json.loads(event[3:])["op"] if event.startswith("gh ") else "provision" for event in self.events()],
         )
 
     def test_explicit_old_base_choice_is_forwarded_to_the_provisioner(self) -> None:
@@ -649,14 +652,13 @@ class PublishTicketSetCliTests(unittest.TestCase):
         self.assertIn("--allow-base-drift", json.loads(provision_event.removeprefix("provision ")))
 
     def test_repo_view_failure_or_mismatch_stops_before_any_create(self) -> None:
-        for setting, response in (("TEST_FAIL_REPO_VIEW", "1"), ("TEST_VIEW_REPO_RESPONSE", '{"nameWithOwner":"upstream/project"}'), ("TEST_VIEW_REPO_RESPONSE", "{}")):
+        for setting, response in (("TEST_FAIL_REPO_VIEW", "1"), ("TEST_VIEW_REPO_RESPONSE", '{"full_name":"upstream/project"}'), ("TEST_VIEW_REPO_RESPONSE", "{}")):
             with self.subTest(setting=setting, response=response):
                 self.env[setting] = response
                 result = self.publish()
                 self.assertNotEqual(0, result.returncode)
                 gh_calls = [json.loads(event[3:]) for event in self.events() if event.startswith("gh ")]
-                self.assertEqual(["view", "list", "view"], [call[1] for call in gh_calls])
-                self.assertEqual("repo", gh_calls[-1][0])
+                self.assertEqual(["view", "list", "repo"], [call["op"] for call in gh_calls])
                 self.assertFalse(any(self.issue_dir.glob('[0-9]*.json')))
                 self.event_log.unlink()
                 self.env.pop(setting)
@@ -672,7 +674,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
         self.assertFalse((self.issue_dir / "44.json").exists())
         self.assertEqual("OPEN", self.issue(42)["state"])
         self.assertEqual({}, self.labels())
-        self.assertNotIn("edit", [json.loads(event[3:])[1] for event in self.events() if event.startswith("gh ")])
+        self.assertNotIn("label", [json.loads(event[3:])["op"] for event in self.events() if event.startswith("gh ")])
 
     def test_failed_readback_validation_leaves_the_set_unlabeled(self) -> None:
         self.env["TEST_MUTATE_READBACK"] = "44"
@@ -681,7 +683,7 @@ class PublishTicketSetCliTests(unittest.TestCase):
 
         self.assertEqual(3, result.returncode, result.stdout + result.stderr)
         self.assertEqual({}, self.labels())
-        self.assertNotIn("edit", [json.loads(event[3:])[1] for event in self.events() if event.startswith("gh ")])
+        self.assertNotIn("label", [json.loads(event[3:])["op"] for event in self.events() if event.startswith("gh ")])
 
     def test_comment_failure_keeps_gate_open_and_does_not_report_success(self) -> None:
         self.env["TEST_FAIL_COMMENT"] = "42"
@@ -693,8 +695,8 @@ class PublishTicketSetCliTests(unittest.TestCase):
         self.assertEqual("OPEN", self.issue(42)["state"])
         self.assertEqual({"43": ["ready-for-agent"], "44": ["ready-for-agent"]}, self.labels())
         operations = [json.loads(event[3:]) for event in self.events() if event.startswith("gh ")]
-        self.assertEqual("comment", operations[-1][1])
-        self.assertNotIn("close", [args[1] for args in operations])
+        self.assertEqual("comment", operations[-1]["op"])
+        self.assertNotIn("close", [args["op"] for args in operations])
 
     def test_label_and_rollback_failure_remains_blocked_by_the_publication_gate(self) -> None:
         self.env["TEST_FAIL_LABEL"] = "43"

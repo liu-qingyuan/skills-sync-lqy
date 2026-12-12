@@ -158,52 +158,49 @@ class PublishReadyIssueCliTests(unittest.TestCase):
             "args = sys.argv[1:]\n"
             "if os.environ.get('GH_REPO') is not None:\n"
             "    print('GH_REPO leaked', file=sys.stderr); raise SystemExit(2)\n"
-            "if args[:1] == ['issue']:\n"
-            "    target = args[args.index('--repo') + 1] if '--repo' in args else 'github.com/upstream/project'\n"
-            "    if args.count('--repo') != 1 or target != 'github.com/example/project':\n"
-            "        print(f'wrong issue target: {target}', file=sys.stderr); raise SystemExit(2)\n"
-            "if args[:1] == ['api'] and (args[1] != 'repos/example/project/issues/42' or args[-2:] != ['--hostname', 'github.com']):\n"
+            "endpoint = 'repos/example/project/issues/42'\n"
+            "if args[:1] != ['api'] or not args[1].startswith(endpoint) or args[-2:] != ['--hostname', 'github.com']:\n"
             "    print(f'wrong API target: {args}', file=sys.stderr); raise SystemExit(2)\n"
             "expected_repo = pathlib.Path(os.environ['TEST_EXPECTED_REPO']).resolve()\n"
             "if pathlib.Path.cwd().resolve() != expected_repo:\n"
             "    print(f'wrong gh cwd: {pathlib.Path.cwd()}', file=sys.stderr)\n"
             "    raise SystemExit(2)\n"
+            "stdin = json.loads(sys.stdin.read()) if '--input' in args else None\n"
+            "method = args[args.index('--method') + 1] if '--method' in args else 'GET'\n"
+            "path = args[1].removeprefix(endpoint)\n"
             "state_path = pathlib.Path(os.environ['TEST_STATE_FILE'])\n"
             "state = json.loads(state_path.read_text(encoding='utf-8'))\n"
             "log = pathlib.Path(os.environ['TEST_EVENT_LOG'])\n"
             "with log.open('a') as handle:\n"
-            "    handle.write('gh ' + json.dumps(args) + '\\n')\n"
+            "    handle.write('gh ' + json.dumps({'method': method, 'path': path, 'argv': args, 'input': stdin}) + '\\n')\n"
             "def save(): state_path.write_text(json.dumps(state))\n"
             "def issue_payload():\n"
             "    body = state['body']\n"
             "    if os.environ.get('TEST_MUTATE_READBACK') and state['comments']:\n"
             "        body += '\\n\\n## Remote change\\n\\nChanged.\\n'\n"
-            "    return {**state, 'body': body, 'labels': [{'name': value} for value in state['labels']], "
-            "'comments': [{'body': value} for value in state['comments']]}\n"
-            "if args[:2] == ['repo', 'view']:\n"
-            "    print('unexpected repo view for no-create triage', file=sys.stderr); raise SystemExit(2)\n"
-            "elif args[:1] == ['api']:\n"
-            "    print('true' if state['is_pr'] else 'false')\n"
-            "elif args[:2] == ['issue', 'view']:\n"
+            "    payload = {key: state[key] for key in ('number', 'title', 'state')}\n"
+            "    payload.update(body=body, state=state['state'].lower(), labels=[{'name': value} for value in state['labels']])\n"
+            "    if state['is_pr']: payload['pull_request'] = {'url': 'x'}\n"
+            "    return payload\n"
+            "if (method, path) == ('GET', ''):\n"
             "    print(json.dumps(issue_payload()))\n"
-            "elif args[:2] == ['issue', 'edit']:\n"
-            "    if '--body-file' in args:\n"
-            "        state['body'] = pathlib.Path(args[args.index('--body-file') + 1]).read_text(encoding='utf-8')\n"
-            "    elif '--add-label' in args:\n"
-            "        value = args[args.index('--add-label') + 1]\n"
-            "        if os.environ.get('TEST_FAIL_READY_LABEL') and value == 'ready-for-agent':\n"
-            "            print('requested label failure', file=sys.stderr)\n"
-            "            raise SystemExit(1)\n"
-            "        if value not in state['labels']: state['labels'].append(value)\n"
-            "    elif '--remove-label' in args:\n"
-            "        value = args[args.index('--remove-label') + 1]\n"
-            "        state['labels'] = [label for label in state['labels'] if label != value]\n"
-            "    else:\n"
-            "        print('unexpected edit', file=sys.stderr); raise SystemExit(2)\n"
+            "elif method == 'GET' and path.startswith('/comments?') and '--paginate' in args:\n"
+            "    print(json.dumps([{'body': value} for value in state['comments']]))\n"
+            "elif (method, path) == ('PATCH', '') and set(stdin) == {'body'}:\n"
+            "    state['body'] = stdin['body']; save()\n"
+            "elif (method, path) == ('POST', '/labels'):\n"
+            "    value, = stdin['labels']\n"
+            "    if os.environ.get('TEST_FAIL_READY_LABEL') and value == 'ready-for-agent':\n"
+            "        print('requested label failure', file=sys.stderr)\n"
+            "        raise SystemExit(1)\n"
+            "    if value not in state['labels']: state['labels'].append(value)\n"
             "    save()\n"
-            "elif args[:2] == ['issue', 'comment']:\n"
-            "    state['comments'].append(pathlib.Path(args[args.index('--body-file') + 1]).read_text(encoding='utf-8'))\n"
+            "elif method == 'DELETE' and path.startswith('/labels/'):\n"
+            "    value = path.removeprefix('/labels/')\n"
+            "    state['labels'] = [label for label in state['labels'] if label != value]\n"
             "    save()\n"
+            "elif (method, path) == ('POST', '/comments'):\n"
+            "    state['comments'].append(stdin['body']); save()\n"
             "else:\n"
             "    print(f'unexpected gh argv: {args}', file=sys.stderr); raise SystemExit(2)\n",
             encoding="utf-8",
@@ -257,20 +254,28 @@ class PublishReadyIssueCliTests(unittest.TestCase):
 
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         events = self.events()
-        operations = []
-        for event in events:
-            if not event.startswith("gh "):
-                operations.append(event.split(" ", 1)[0])
-                continue
-            argv = json.loads(event.removeprefix("gh "))
-            operations.append("api" if argv[0] == "api" else argv[1])
+        names = {
+            ("GET", ""): "view",
+            ("GET", "/comments?per_page=100"): "comments",
+            ("PATCH", ""): "body",
+            ("POST", "/comments"): "comment",
+            ("POST", "/labels"): "label",
+            ("DELETE", "/labels/needs-triage"): "unlabel",
+        }
+        operations = [
+            names[(call["method"], call["path"])] if event.startswith("gh ") else event.split(" ", 1)[0]
+            for event in events
+            for call in [json.loads(event.removeprefix("gh ")) if event.startswith("gh ") else None]
+        ]
         self.assertEqual(
-            ["api", "view", "resolve", "provision", "edit", "comment", "view", "edit", "edit", "view"],
+            [
+                "view",  # PR check
+                "view", "comments", "resolve", "provision", "body", "comment",
+                "view", "comments", "unlabel", "label", "view", "comments",
+            ],
             operations,
         )
-        gh_calls = [json.loads(event.removeprefix('gh ')) for event in events if event.startswith('gh ')]
-        self.assertTrue(all(call[call.index('--repo') + 1] == 'github.com/example/project' for call in gh_calls if call[0] == 'issue'))
-        self.assertEqual('repos/example/project/issues/42', gh_calls[0][1])
+        self.assertEqual({"labels": ["ready-for-agent"]}, json.loads(events[-3].removeprefix("gh "))["input"])
         state = self.state()
         self.assertTrue(
             str(state["body"]).rstrip().endswith(
@@ -297,7 +302,7 @@ class PublishReadyIssueCliTests(unittest.TestCase):
 
         self.assertEqual(3, result.returncode, result.stdout + result.stderr)
         self.assertEqual(original, self.state())
-        self.assertFalse(any('"edit"' in event or '"comment"' in event for event in self.events()))
+        self.assertFalse(any('"GET"' not in event for event in self.events() if event.startswith("gh ")))
 
     def test_pull_request_is_rejected_before_contract_resolution_or_provisioning(self) -> None:
         state = self.state()

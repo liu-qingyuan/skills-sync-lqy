@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 
 FULL_SHA_PATTERN = re.compile(r"^[0-9a-fA-F]{40}$")
@@ -127,76 +127,148 @@ class ProducerToolAdapter:
             raise ProducerToolError(f"{source} returned a non-object JSON value")
         return payload
 
-    def gh(self, *args: str) -> str:
-        if args[:2] == ("issue", "create") and not self._verified_repository:
-            source = "gh repo view"
-            payload = self._gh_json("repo", "view", "--json", "nameWithOwner", source=source)
+    def create_issue(self, title: str, body: str) -> tuple[int, str]:
+        """Create an issue and return its number and URL."""
+        if not self._verified_repository:
+            source = "gh api repos/{owner}/{repo}"
+            payload = self._api_json("GET", "repos/{owner}/{repo}", source=source)
             if not isinstance(payload, dict):
                 raise ProducerToolError(f"{source} returned a non-object JSON value")
-            actual = self._strings(payload, ("nameWithOwner",), source=source)["nameWithOwner"]
+            actual = self._strings(payload, ("full_name",), source=source)["full_name"]
             expected = self.github_repository.split("/", 1)[1]
             if actual.casefold() != expected.casefold():
                 raise ProducerToolError(
                     f"{source} target mismatch: expected {expected}, got {actual}"
                 )
             self._verified_repository = True
+        source = "gh api POST issues"
+        payload = self._api_json(
+            "POST", "repos/{owner}/{repo}/issues", {"title": title, "body": body}, source=source
+        )
+        number = payload.get("number") if isinstance(payload, dict) else None
+        url = payload.get("html_url") if isinstance(payload, dict) else None
+        if not isinstance(number, int) or isinstance(number, bool) or not isinstance(url, str):
+            raise ProducerToolError(f"{source} returned an unexpected issue: {payload!r}")
+        return number, url
+
+    def view_issue(self, number: int) -> IssueSnapshot:
+        source = f"gh api issues/{number}"
+        payload = self._api_json("GET", f"repos/{{owner}}/{{repo}}/issues/{number}", source=source)
+        return self._issue_snapshot(payload, source=source)
+
+    def list_issues(self) -> tuple[IssueSnapshot, ...]:
+        """Every issue in the repository, any state; pull requests are excluded."""
+        source = "gh api issues list"
+        output = self._api("GET", "repos/{owner}/{repo}/issues?state=all&per_page=100", paginate=True)
+        payload = self._paginated_items(output, source=source)
+        return tuple(
+            self._issue_snapshot(item, source=f"{source} entry {index}")
+            for index, item in enumerate(payload, start=1)
+            if not (isinstance(item, dict) and "pull_request" in item)
+        )
+
+    def is_pull_request(self, number: int) -> bool:
+        source = f"gh api issues/{number}"
+        payload = self._api_json("GET", f"repos/{{owner}}/{{repo}}/issues/{number}", source=source)
+        if not isinstance(payload, dict):
+            raise ProducerToolError(f"{source} returned a non-object JSON value")
+        return "pull_request" in payload
+
+    def issue_body(self, number: int) -> str:
+        return self.view_issue(number).body
+
+    def issue_comments(self, number: int) -> tuple[str, ...]:
+        source = f"gh api issues/{number}/comments"
+        output = self._api(
+            "GET", f"repos/{{owner}}/{{repo}}/issues/{number}/comments?per_page=100", paginate=True
+        )
+        comments = self._paginated_items(output, source=source)
+        if not all(isinstance(comment, dict) and isinstance(comment.get("body"), str) for comment in comments):
+            raise ProducerToolError(f"{source} returned invalid comments")
+        return tuple(comment["body"] for comment in comments)
+
+    def add_label(self, number: int, label: str) -> None:
+        self._api("POST", f"repos/{{owner}}/{{repo}}/issues/{number}/labels", {"labels": [label]})
+
+    def remove_label(self, number: int, label: str) -> None:
+        self._api("DELETE", f"repos/{{owner}}/{{repo}}/issues/{number}/labels/{quote(label, safe='')}")
+
+    def edit_body(self, number: int, body: str) -> None:
+        self._api("PATCH", f"repos/{{owner}}/{{repo}}/issues/{number}", {"body": body})
+
+    def comment(self, number: int, body: str) -> None:
+        self._api("POST", f"repos/{{owner}}/{{repo}}/issues/{number}/comments", {"body": body})
+
+    def close_issue(self, number: int) -> None:
+        self._api("PATCH", f"repos/{{owner}}/{{repo}}/issues/{number}", {"state": "closed"})
+
+    def _api(
+        self,
+        method: str,
+        endpoint: str,
+        body: dict[str, Any] | None = None,
+        *,
+        paginate: bool = False,
+    ) -> str:
+        """Run one `gh api` REST call against the bound repository and return stdout."""
+        host, owner, repo = self.github_repository.split("/")
+        endpoint = endpoint.replace("{owner}", owner).replace("{repo}", repo)
+        command = ["gh", "api", endpoint]
+        if method != "GET":
+            command.extend(["--method", method])
+        if body is not None:
+            command.extend(["--input", "-"])
+        if paginate:
+            command.append("--paginate")
+        command.extend(["--hostname", host])
         environment = os.environ.copy()
         environment.pop("GH_REPO", None)
-        # repo view takes a positional repository; issue producers use --repo.
-        if args[:2] == ("repo", "view"):
-            command = ["gh", "repo", "view", self.github_repository, *args[2:]]
-        elif args[:1] == ("api",):
-            host, owner, repo = self.github_repository.split("/")
-            endpoint = args[1].replace("{owner}", owner).replace("{repo}", repo)
-            command = ["gh", "api", endpoint, *args[2:], "--hostname", host]
-        else:
-            command = ["gh", *args, "--repo", self.github_repository]
         result = subprocess.run(
             command,
             cwd=self.repository,
             env=environment,
+            input=None if body is None else json.dumps(body),
             text=True, encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
         if result.returncode != 0:
             detail = result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}"
-            raise ProducerToolError(f"gh {' '.join(args)} failed: {detail}")
+            raise ProducerToolError(f"gh api {method} {endpoint} failed: {detail}")
         return result.stdout
 
-    def view_issue(self, number: int) -> IssueSnapshot:
-        source = f"gh issue view {number}"
-        payload = self._gh_json(
-            "issue",
-            "view",
-            str(number),
-            "--json",
-            "number,title,body,state,labels",
-            source=source,
-        )
-        if not isinstance(payload, dict):
-            raise ProducerToolError(f"{source} returned a non-object JSON value")
-        return self._issue_snapshot(payload, source=source)
+    def _api_json(
+        self,
+        method: str,
+        endpoint: str,
+        body: dict[str, Any] | None = None,
+        *,
+        source: str,
+    ) -> Any:
+        output = self._api(method, endpoint, body)
+        try:
+            return json.loads(output)
+        except json.JSONDecodeError as exc:
+            raise ProducerToolError(f"{source} returned invalid JSON") from exc
 
-    def list_issues(self) -> tuple[IssueSnapshot, ...]:
-        source = "gh issue list"
-        payload = self._gh_json(
-            "issue",
-            "list",
-            "--state",
-            "all",
-            "--limit",
-            "100000",
-            "--json",
-            "number,title,body,state,labels",
-            source=source,
-        )
-        if not isinstance(payload, list):
-            raise ProducerToolError(f"{source} returned a non-array JSON value")
-        return tuple(
-            self._issue_snapshot(item, source=f"{source} entry {index}")
-            for index, item in enumerate(payload, start=1)
-        )
+    @staticmethod
+    def _paginated_items(output: str, *, source: str) -> list[Any]:
+        """`gh api --paginate` prints one JSON array per page back to back."""
+        decoder = json.JSONDecoder()
+        items: list[Any] = []
+        position = 0
+        try:
+            while True:
+                while position < len(output) and output[position].isspace():
+                    position += 1
+                if position == len(output):
+                    return items
+                page, position = decoder.raw_decode(output, position)
+                if not isinstance(page, list):
+                    raise ProducerToolError(f"{source} returned a non-array JSON value")
+                items.extend(page)
+        except json.JSONDecodeError as exc:
+            raise ProducerToolError(f"{source} returned invalid JSON") from exc
 
     @staticmethod
     def _github_repository(remote_url: str) -> str:
@@ -292,20 +364,13 @@ class ProducerToolAdapter:
             raise ProducerToolError(f"{source} returned an invalid base commit")
         return GitContract(**fields)
 
-    def _gh_json(self, *args: str, source: str) -> Any:
-        output = self.gh(*args)
-        try:
-            return json.loads(output)
-        except json.JSONDecodeError as exc:
-            raise ProducerToolError(f"{source} returned invalid JSON") from exc
-
     @staticmethod
     def _issue_snapshot(payload: Any, *, source: str) -> IssueSnapshot:
         if not isinstance(payload, dict):
             raise ProducerToolError(f"{source} is not an object")
         number = payload.get("number")
         title = payload.get("title")
-        body = payload.get("body")
+        body = payload.get("body") or ""  # REST returns null for an empty body.
         state = payload.get("state")
         labels = payload.get("labels")
         if not isinstance(number, int) or isinstance(number, bool) or number < 1:
@@ -321,7 +386,7 @@ class ProducerToolAdapter:
             number=number,
             title=title,
             body=body,
-            state=state,
+            state=state.upper(),  # REST uses open/closed; callers compare OPEN/CLOSED.
             labels=frozenset(label["name"] for label in labels),
         )
 
