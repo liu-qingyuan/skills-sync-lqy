@@ -29,14 +29,14 @@ agent brief是在 GitHub issue 或 PR 转到“ready-for-agent”时发布的结
 
 agent 需要知道什么时候完成。每个agent brief都必须有具体的、可测试的验收标准。每个标准都应该是可独立验证的。
 
-- **好：** “运行 `gh issues list --label need-triage` 返回已通过初始 triage 的 issue”
+- **好：** “运行 `gh api "repos/{owner}/{repo}/issues?labels=needs-triage&state=open" --jq '[.[] | select(.pull_request | not) | .number]'` 只返回待 triage 的 issue 编号”
 - **不好：**“triage 应该正常工作”
 
 ### 显式范围边界
 
 说明哪些内容超出了范围。这可以防止 agent 镀金或对相邻特征做出假设。
 
-＃＃ 模板
+## 模板
 ```markdown
 ## Agent Brief
 
