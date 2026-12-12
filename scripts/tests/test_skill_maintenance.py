@@ -95,29 +95,19 @@ class SkillContractTests(unittest.TestCase):
         self.assertTrue((path / "SHARED-WORKTREE.md").is_file())
 
     def test_github_tracker_documents_preserve_machine_commands(self) -> None:
-        # Cloud containers reject `gh issue`/`gh repo`; the shipped skill doc uses `gh api` only.
-        text = (CORE / "setup-matt-pocock-skills-lqy/issue-tracker-github.md").read_text(encoding="utf-8")
-        self.assertNotIn("gh issue ", text)
-        self.assertNotIn("gh repo ", text)
-        self.assertIn('gh api repos/{owner}/{repo}/issues/<number>/comments -f body="..."', text)
-        self.assertIn("gh api --method PATCH repos/{owner}/{repo}/issues/<number> -f state=closed", text)
-        self.assertIn("gh api repos/{owner}/{repo} --jq .full_name", text)
-        self.assertIn("dependencies/blocked_by", text)
-        self.assertIn("issue_dependencies_summary.blocked_by", text)
-        self.assertIn("## Blocked by", text)
-        self.assertIn("## Git", text)
-        for path in (ROOT / "docs/agents/issue-tracker.md",):
+        # Cloud containers reject `gh issue`/`gh repo`; tracker docs use `gh api` only.
+        for path in (CORE / "setup-matt-pocock-skills-lqy/issue-tracker-github.md", ROOT / "docs/agents/issue-tracker.md"):
             with self.subTest(path=str(path)):
                 text = path.read_text(encoding="utf-8")
-                self.assertNotIn('gh issue close <number> --comment', text)
-                self.assertIn('gh issue comment <number> --body', text)
-                self.assertIn('gh issue close <number>', text)
-                self.assertIn('gh repo view --json nameWithOwner', text)
-                self.assertIn('gh issue edit <child> --add-blocked-by <blocker>', text)
-                self.assertIn('issue_dependencies_summary.blocked_by', text)
-                self.assertIn('select(.state == "OPEN")', text)
-                self.assertIn('## Blocked by', text)
-                self.assertIn('## Git', text)
+                self.assertNotIn("gh issue ", text)
+                self.assertNotIn("gh repo ", text)
+                self.assertIn('gh api repos/{owner}/{repo}/issues/<number>/comments -f body="..."', text)
+                self.assertIn("gh api --method PATCH repos/{owner}/{repo}/issues/<number> -f state=closed", text)
+                self.assertIn("gh api repos/{owner}/{repo} --jq .full_name", text)
+                self.assertIn("dependencies/blocked_by", text)
+                self.assertIn("issue_dependencies_summary.blocked_by", text)
+                self.assertIn("## Blocked by", text)
+                self.assertIn("## Git", text)
 
     def test_claude_code_reviewer_is_read_only_without_a_turn_limit(self) -> None:
         reviewer = frontmatter(CORE / "setup-matt-pocock-skills-lqy/templates/claude-code-reviewer.md")

@@ -14,7 +14,7 @@
     "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md",
     "skills/lqy-local/ralph-plan-lqy/tests/test_eligibility_gate.py"
   ],
-  "fingerprint": "sha256:2f1a7ed0ee654d0d3a768abe01ef373e8711ecd8dc106323b495b80f4ec9e624"
+  "fingerprint": "sha256:719d51a6ddbc5625ef2d24707ab5d0d6c328d28617cc083e2dd171294e2b3622"
 }
 ---
 
