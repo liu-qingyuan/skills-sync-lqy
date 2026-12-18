@@ -46,13 +46,29 @@ def use_system_proxy():
     return url
 
 
+# Some proxies drop TLS to console.vast.ai (the CLI default) but pass cloud.vast.ai,
+# which serves the same API. After one network failure, VAST_URL switches every later
+# vastai call (including ones the CLI makes internally) to it.
+FALLBACK_URL = "https://cloud.vast.ai"
+NETWORK_ERRORS = ("SSLError", "ConnectionError", "ConnectTimeout", "ReadTimeout")
+
+
 def run(cmd, timeout=90):
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
+        out = None
+    failed = out is None or out.returncode
+    detail = "" if out is None else (out.stderr.strip() or out.stdout.strip())
+    network = out is None or any(e in detail for e in NETWORK_ERRORS)
+    if failed and network and cmd[0] == "vastai" and os.environ.get("VAST_URL") != FALLBACK_URL:
+        os.environ["VAST_URL"] = FALLBACK_URL
+        print(f"vast API unreachable; retrying via {FALLBACK_URL}", file=sys.stderr)
+        return run(cmd, timeout)
+    if out is None:
         sys.exit(f"{' '.join(cmd[:3])} timed out after {timeout}s: check the network or proxy")
-    if out.returncode:
-        sys.exit(f"{' '.join(cmd[:3])} failed: {(out.stderr.strip() or out.stdout.strip())[-500:]}")
+    if failed:
+        sys.exit(f"{' '.join(cmd[:3])} failed: {detail[-500:]}")
     return out.stdout
 
 
