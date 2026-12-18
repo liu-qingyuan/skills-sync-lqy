@@ -42,9 +42,11 @@ description: "在 Vast.ai 按性价比租用并配置单卡 GPU 实例，或查�
 
 ## 停止与销毁
 
-- 查看：`vastai show instances --raw`。
+- 查看：`python3 <skill>/scripts/vast_helper.py list`，每个实例一行（型号、状态、$/h、已运行小时、地区），最后一行是余额。
 - 停止：`vastai stop instance <ID>`。GPU 停止计费，磁盘仍按小时收费；重新启动时原机器可能已被占用。
-- 销毁：`vastai destroy instance <ID> -y`，数据全部删除、费用停止。必须由用户在当次对话里点名该实例后才执行；不认识的实例先问用户，不擅自处理。
+- 销毁：`python3 <skill>/scripts/vast_helper.py destroy <ID>`，先核对该实例属于本账户，销毁后确认它已从列表消失并打印余额。数据全部删除、费用停止，不可恢复。
+  - 必须由用户在当次对话里同意销毁该实例后才执行；不认识的实例先问用户，不擅自处理。
+  - 销毁前确认实例上没有要保留的东西：代码已推送、产出已拷回本机；只剩模型缓存时可以直接销毁。
 
 ## 要点
 

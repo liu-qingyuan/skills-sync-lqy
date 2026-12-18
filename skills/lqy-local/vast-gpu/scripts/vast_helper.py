@@ -4,6 +4,8 @@
   market  --min-vram GB --disk GB         per-GPU-model value table (DLPerf per $/h)
   offers  --model NAME --disk GB [--top N] best single offers of one model
   wait    ID [--timeout S]                 poll until running, print the ssh command
+  list                                     your instances, one line each, plus credit
+  destroy ID                               destroy one instance and confirm it is gone
 
 Every row prints one line; the CLI's JSON never reaches the caller.
 """
@@ -80,6 +82,34 @@ def wait(args):
     print(f"ssh -p {port} root@{host}")
 
 
+def list_instances(args):
+    rows = vast("show", "instances")
+    for i in rows:
+        hours = (time.time() - (i.get("start_date") or time.time())) / 3600
+        print(f"{i['id']:>10} {i.get('gpu_name')} {i.get('actual_status')} ${i.get('dph_total') or 0:.3f}/h "
+              f"{hours:.1f}h {i.get('geolocation')} label={i.get('label')}")
+    if not rows:
+        print("no instances")
+    print(f"credit ${vast('show', 'user').get('credit', 0):.2f}")
+
+
+def destroy(args):
+    ids = {i["id"]: i for i in vast("show", "instances")}
+    if args.id not in ids:
+        sys.exit(f"instance {args.id} not found among your instances: {sorted(ids) or 'none'}")
+    i = ids[args.id]
+    print(f"destroying {args.id} {i.get('gpu_name')} ${i.get('dph_total') or 0:.3f}/h {i.get('geolocation')}")
+    out = subprocess.run(["vastai", "destroy", "instance", str(args.id), "-y"], capture_output=True, text=True)
+    if out.returncode:
+        sys.exit(f"vastai destroy failed: {out.stderr.strip() or out.stdout.strip()}")
+    for _ in range(12):
+        if args.id not in {r["id"] for r in vast("show", "instances")}:
+            print(f"destroyed {args.id}; credit ${vast('show', 'user').get('credit', 0):.2f}")
+            return
+        time.sleep(5)
+    sys.exit(f"instance {args.id} still listed after destroy: check the console")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -96,8 +126,11 @@ def main():
     s = sub.add_parser("wait")
     s.add_argument("id", type=int)
     s.add_argument("--timeout", type=int, default=600, help="seconds")
+    sub.add_parser("list")
+    s = sub.add_parser("destroy")
+    s.add_argument("id", type=int)
     args = p.parse_args()
-    {"market": market, "offers": offers, "wait": wait}[args.cmd](args)
+    {"market": market, "offers": offers, "wait": wait, "list": list_instances, "destroy": destroy}[args.cmd](args)
 
 
 if __name__ == "__main__":
