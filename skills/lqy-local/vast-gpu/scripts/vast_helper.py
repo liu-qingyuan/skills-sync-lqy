@@ -1,30 +1,90 @@
 #!/usr/bin/env python3
 """Compact Vast.ai helpers on top of the official `vastai` CLI.
 
-  market  --min-vram GB --disk GB         per-GPU-model value table (DLPerf per $/h)
+  check                                    CLI, API key, credit, instances, ssh key, proxy
+  save-key                                 move an API key from the clipboard to the key file
+  market  --min-vram GB --disk GB          per-GPU-model value table (DLPerf per $/h)
   offers  --model NAME --disk GB [--top N] best single offers of one model
-  wait    ID [--timeout S]                 poll until running, print the ssh command
+  create  OFFER_ID --disk GB --label NAME  register the ssh key if needed, rent the offer
+  wait    ID [--timeout S]                 poll until running, then verify over ssh
   list                                     your instances, one line each, plus credit
+  stop    ID                               stop one instance (disk still billed)
   destroy ID                               destroy one instance and confirm it is gone
 
-Every row prints one line; the CLI's JSON never reaches the caller.
+Every row prints one line; the CLI's JSON and the API key never reach the caller.
+Without https_proxy in the environment, the macOS system proxy is used.
 """
 
 import argparse
 import json
+import os
+import re
+import shutil
 import statistics
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 BLACKWELL = ("RTX 50", "RTX PRO 6000", "B200", "B100", "GB200")  # need CUDA >= 12.8
+KEY_FILE = Path.home() / ".config/vastai/vast_api_key"
+PUBKEY = Path.home() / ".ssh/id_ed25519.pub"
+IMAGE = "vastai/pytorch:@vastai-automatic-tag"
+REMOTE_CHECK = ('nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; df -h / | tail -1; '
+                'free -g | sed -n 2p; python3 --version; for u in https://huggingface.co https://github.com; '
+                'do curl -s -m 10 -o /dev/null -w "$u %{http_code}\\n" $u; done')
+
+
+def use_system_proxy():
+    if os.environ.get("https_proxy") or shutil.which("scutil") is None:
+        return None
+    conf = dict(re.findall(r"(\w+) : (\S+)", subprocess.run(["scutil", "--proxy"], capture_output=True, text=True).stdout))
+    if conf.get("HTTPSEnable") != "1":
+        return None
+    url = f"http://{conf['HTTPSProxy']}:{conf['HTTPSPort']}"
+    os.environ["https_proxy"] = os.environ["http_proxy"] = url
+    return url
+
+
+def run(cmd, timeout=90):
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"{' '.join(cmd[:3])} timed out after {timeout}s: check the network or proxy")
+    if out.returncode:
+        sys.exit(f"{' '.join(cmd[:3])} failed: {(out.stderr.strip() or out.stdout.strip())[-500:]}")
+    return out.stdout
 
 
 def vast(*args):
-    out = subprocess.run(["vastai", *args, "--raw"], capture_output=True, text=True)
-    if out.returncode:
-        sys.exit(f"vastai {' '.join(args)} failed: {out.stderr.strip() or out.stdout.strip()}")
-    return json.loads(out.stdout)
+    return json.loads(run(["vastai", *args, "--raw"]))
+
+
+def check(args):
+    proxy = use_system_proxy() or os.environ.get("https_proxy")
+    if shutil.which("vastai") is None:
+        sys.exit("vastai missing: run `uv tool install vastai`")
+    print(f"vastai {run(['vastai', '--version']).strip()}; proxy {proxy or 'none'}")
+    if not KEY_FILE.exists():
+        sys.exit(f"api key missing: {KEY_FILE}; create one in the browser, then run save-key")
+    print(f"api key ok; credit ${vast('show', 'user').get('credit', 0):.2f}")
+    print(f"instances {len(vast('show', 'instances'))} (see list)")
+    body = PUBKEY.read_text().split()[1] if PUBKEY.exists() else None
+    registered = body and any(body in (k.get("public_key") or "") for k in vast("show", "ssh-keys"))
+    print(f"ssh key {'registered' if registered else 'not registered; create adds it' if body else f'missing: {PUBKEY}'}")
+
+
+def save_key(args):
+    key = subprocess.run(["pbpaste"], capture_output=True, text=True).stdout.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{32,}", key):
+        sys.exit("clipboard does not hold an API key: copy it again, or ask the user to paste it into " + str(KEY_FILE))
+    KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(key)
+    subprocess.run(["pbcopy"], input="", text=True)
+    print(f"saved to {KEY_FILE}; clipboard cleared")
+    print(f"api key ok; credit ${vast('show', 'user').get('credit', 0):.2f}")
 
 
 def search(query, disk, limit=400):
@@ -66,6 +126,18 @@ def offers(args):
               f"{days:5.0f}  {o.get('geolocation')}")
 
 
+def create(args):
+    if not PUBKEY.exists():
+        sys.exit(f"missing {PUBKEY}: create an ed25519 key first")
+    pub = PUBKEY.read_text().strip()
+    if not any(pub.split()[1] in (k.get("public_key") or "") for k in vast("show", "ssh-keys")):
+        run(["vastai", "create", "ssh-key", pub])
+        print("registered local ssh key")
+    r = vast("create", "instance", str(args.offer_id), "--image", args.image, "--disk", str(args.disk),
+             "--ssh", "--direct", "--cancel-unavail", "--label", args.label)
+    print(f"created instance {r['new_contract']}; billing has started")
+
+
 def wait(args):
     deadline = time.time() + args.timeout
     while True:
@@ -78,8 +150,16 @@ def wait(args):
         time.sleep(10)
     direct = (i.get("ports") or {}).get("22/tcp")
     host, port = (i["public_ipaddr"], direct[0]["HostPort"]) if direct else (i["ssh_host"], i["ssh_port"])
+    ssh = ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15", "-p", str(port), f"root@{host}"]
     print(f"running {i['gpu_name']} ${i['dph_total']:.3f}/h {i.get('geolocation')}")
-    print(f"ssh -p {port} root@{host}")
+    print(" ".join(ssh[5:]))
+    for _ in range(6):  # sshd may lag behind the running status
+        out = subprocess.run([*ssh, REMOTE_CHECK], capture_output=True, text=True, timeout=120)
+        if out.returncode == 0:
+            print(out.stdout.strip())
+            return
+        time.sleep(10)
+    sys.exit(f"ssh check failed: {out.stderr.strip()[-300:]}")
 
 
 def list_instances(args):
@@ -93,15 +173,18 @@ def list_instances(args):
     print(f"credit ${vast('show', 'user').get('credit', 0):.2f}")
 
 
+def stop(args):
+    run(["vastai", "stop", "instance", str(args.id)])
+    print(f"stopped {args.id}; GPU billing paused, disk still billed")
+
+
 def destroy(args):
     ids = {i["id"]: i for i in vast("show", "instances")}
     if args.id not in ids:
         sys.exit(f"instance {args.id} not found among your instances: {sorted(ids) or 'none'}")
     i = ids[args.id]
     print(f"destroying {args.id} {i.get('gpu_name')} ${i.get('dph_total') or 0:.3f}/h {i.get('geolocation')}")
-    out = subprocess.run(["vastai", "destroy", "instance", str(args.id), "-y"], capture_output=True, text=True)
-    if out.returncode:
-        sys.exit(f"vastai destroy failed: {out.stderr.strip() or out.stdout.strip()}")
+    run(["vastai", "destroy", "instance", str(args.id), "-y"])
     for _ in range(12):
         if args.id not in {r["id"] for r in vast("show", "instances")}:
             print(f"destroyed {args.id}; credit ${vast('show', 'user').get('credit', 0):.2f}")
@@ -113,6 +196,8 @@ def destroy(args):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check")
+    sub.add_parser("save-key")
     for name in ("market", "offers"):
         s = sub.add_parser(name)
         s.add_argument("--min-vram", type=float, default=24, help="GB")
@@ -123,14 +208,22 @@ def main():
         s.add_argument("--top", type=int, default=12 if name == "market" else 6)
         if name == "offers":
             s.add_argument("--model", required=True, help='exact gpu_name, e.g. "RTX 5090"')
+    s = sub.add_parser("create")
+    s.add_argument("offer_id", type=int)
+    s.add_argument("--disk", type=int, required=True, help="GB")
+    s.add_argument("--label", required=True, help="project name")
+    s.add_argument("--image", default=IMAGE)
     s = sub.add_parser("wait")
     s.add_argument("id", type=int)
     s.add_argument("--timeout", type=int, default=600, help="seconds")
     sub.add_parser("list")
-    s = sub.add_parser("destroy")
-    s.add_argument("id", type=int)
+    for name in ("stop", "destroy"):
+        sub.add_parser(name).add_argument("id", type=int)
     args = p.parse_args()
-    {"market": market, "offers": offers, "wait": wait, "list": list_instances, "destroy": destroy}[args.cmd](args)
+    if args.cmd != "check":
+        use_system_proxy()
+    {"check": check, "save-key": save_key, "market": market, "offers": offers, "create": create, "wait": wait,
+     "list": list_instances, "stop": stop, "destroy": destroy}[args.cmd](args)
 
 
 if __name__ == "__main__":
