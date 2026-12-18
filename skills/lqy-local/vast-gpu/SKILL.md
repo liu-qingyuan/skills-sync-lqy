@@ -1,6 +1,6 @@
 ---
 name: vast-gpu
-description: "在 Vast.ai 按性价比租用并配置单卡 GPU 实例，或查看、停止、销毁已租实例。用于用户要租显卡、开 GPU 服务器、比较 Vast 报价或释放 Vast 实例时。"
+description: "在 Vast.ai 按性价比租用并配置单卡 GPU 实例，查看、停止、销毁已租实例，或把要保留的数据存进 volume 并在新实例上恢复。用于用户要租显卡、开 GPU 服务器、比较 Vast 报价、释放 Vast 实例或在实例间保留检查点时。"
 ---
 
 # Vast GPU
@@ -39,7 +39,21 @@ description: "在 Vast.ai 按性价比租用并配置单卡 GPU 实例，或查�
 - 停止：`H stop <ID>`。GPU 停止计费，磁盘仍收费；再启动时原机器可能已被占用。
 - 销毁：`H destroy <ID>`，核对实例属于本账户、确认已消失并打印余额。数据全删、不可恢复。
   - 必须由用户在当次对话里同意销毁该实例；不认识的实例先问用户。
-  - 销毁前确认没有要保留的东西：代码已推送、产出已拷回；只剩模型缓存时可直接销毁。
+  - 销毁前确认没有要保留的东西：代码已推送、产出已拷回或存进 volume（见下节）；只剩模型缓存时可直接销毁。
+
+## 保存要留的数据（volume）
+
+默认不存：公开权重、HF 缓存、能重跑出来的东西在新实例上重下或重跑。只有不可重建且要在后续实例上用的数据（自己训练的检查点、长时间跑出的结果）才存；能放本机或推仓库的小文件优先拷回本机。
+
+**Vast local volume**（无需外部账号，已实测）：
+
+- 绑定在创建它的那台物理机器上，不能迁移；实例销毁后仍在，只能挂到同一台机器上新租的实例。那台机器的 GPU 被别人租走或下线时就挂不上，所以 volume 是“便宜续租同一台机器”的手段，不是备份；真正不能丢的东西同时拷回本机或外部云盘。
+- 按 GB·月单独计费（常见 $0.20，个别机器高达 $2.87，以 `vol$/GBmo` 为准），未挂载时也计费；大小创建后不能改。只支持 Docker 实例。
+- 新租时带 volume：`H offers --model "<gpu>" --disk <GB> --volume`，同一行取 `offer_id` 和 `vol_offer`，再 `H create <offer_id> --disk <GB> --label <项目> --volume-offer <vol_offer> --volume-size <GB> [--mount /data]`。只把要留的东西写进挂载点（默认 `/data`），并写一份相对路径的 `sha256sum` 清单。
+- 恢复：`H volumes` 看 volume ID 和 `machine`；`H offers --machine <machine> --disk <GB>` 找那台机器的报价（没有结果就说明 GPU 被占用，告诉用户等待或放弃）；`H create <offer_id> ... --link-volume <volume_id> [--mount /data]`，`H wait` 后在挂载点 `sha256sum -c` 校验。
+- 清理：先 `H destroy` 挂着它的实例，再 `H delete-volume <ID>`（挂载中会被拒绝）。删除 volume 与销毁实例一样，需要用户当次同意；`H list` 不显示 volume，收尾时也跑 `H volumes`。
+
+**外部云盘**（需要用户自己的账号时的备选，不替用户注册）：Vast 的 Cloud Sync 支持 S3、Backblaze B2、Google Drive、Dropbox、Hugging Face 存储桶，与机器无关、可跨机器恢复。前提是用户在 Vast 控制台 Settings 的 Cloud Connections 里自己连好账号（Drive/Dropbox 走 OAuth，S3/B2/HF 填只限一个 bucket 的 key；凭据会临时放到宿主机上）。之后 `vastai show connections` 取连接 ID，`vastai cloud copy --src <实例路径> --dst <云端路径> --instance <ID> --connection <连接ID> --transfer "Instance To Cloud"` 上传，恢复时用 `"Cloud To Instance"`。不想经 Vast 中转时，也可在实例上直接用 `rclone`/`aws s3`/`huggingface-cli upload` 推到用户的私有仓库或桶。
 
 ## 要点
 

@@ -5,11 +5,15 @@
   save-key                                 move an API key from the clipboard to the key file
   market  --min-vram GB --disk GB          per-GPU-model value table (DLPerf per $/h)
   offers  --model NAME --disk GB [--top N] best single offers of one model
+          [--volume] [--machine ID]        only machines selling volumes / only one machine
   create  OFFER_ID --disk GB --label NAME  register the ssh key if needed, rent the offer
+          [--volume-offer ID --volume-size GB | --link-volume ID] [--mount PATH]
   wait    ID [--timeout S]                 poll until running, then verify over ssh
   list                                     your instances, one line each, plus credit
   stop    ID                               stop one instance (disk still billed)
   destroy ID                               destroy one instance and confirm it is gone
+  volumes                                  your volumes, one line each
+  delete-volume ID                         delete one unattached volume and confirm it is gone
 
 Every row prints one line; the CLI's JSON and the API key never reach the caller.
 Without https_proxy in the environment, the macOS system proxy is used.
@@ -24,6 +28,7 @@ import statistics
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 BLACKWELL = ("RTX 50", "RTX PRO 6000", "B200", "B100", "GB200")  # need CUDA >= 12.8
@@ -132,14 +137,36 @@ def market(args):
         print(f"{name:16} {n:4d} {p10:7.3f} {med:7.3f} {dlp:9.0f} {vram:4.0f}G")
 
 
+def volume_offers(machines, size=1):
+    """Cheapest volume offer per machine: {machine_id: offer}. An unfiltered search
+    returns only a partial list (~90 rows), so always ask for specific machines."""
+    best = {}
+    ids = ",".join(str(m) for m in set(machines))
+    for v in vast("search", "volumes", f"machine_id in [{ids}] disk_space>={size}", "--limit", "1000") if ids else []:
+        if v["machine_id"] not in best or v["storage_cost"] < best[v["machine_id"]]["storage_cost"]:
+            best[v["machine_id"]] = v
+    return best
+
+
 def offers(args):
-    rows = search(base_query(args) + f" gpu_name={args.model.replace(' ', '_')}", args.disk)
-    print(f"{'offer_id':>10} {'$/h':>6} {'DLP/$':>6} {'rel':>5} {'inet':>5} {'disk':>5} {'ram':>4} {'cuda':>5} {'days':>5}  country")
+    if args.machine:  # re-renting next to a volume: the volume's machine is the only choice
+        rows = search(f"machine_id={args.machine}", args.disk)
+    elif args.model:
+        rows = search(base_query(args) + f" gpu_name={args.model.replace(' ', '_')}", args.disk)
+    else:
+        sys.exit("give --model, or --machine for a volume's machine")
+    vols = volume_offers(o["machine_id"] for o in rows) if args.volume else {}
+    if args.volume:
+        rows = [o for o in rows if o["machine_id"] in vols]
+    print(f"{'offer_id':>10} {'$/h':>6} {'DLP/$':>6} {'rel':>5} {'inet':>5} {'disk':>5} {'ram':>4} {'cuda':>5} {'days':>5} "
+          f"{'machine':>7} {' vol_offer vol$/GBmo ' if args.volume else ''}country")
     for o in rows[: args.top]:
         days = (o.get("duration") or 0) / 86400
+        v = vols.get(o["machine_id"])
+        vol = f"{v['id']:>10} {v['storage_cost']:9.2f} " if v else ""
         print(f"{o['id']:>10} {o['dph_total']:6.3f} {o['dlperf_per_dphtotal']:6.0f} {o['reliability']:5.3f} "
               f"{o['inet_down']:5.0f} {o['disk_space']:5.0f} {o['cpu_ram'] / 1024:3.0f}G {o.get('cuda_max_good') or 0:5.1f} "
-              f"{days:5.0f}  {o.get('geolocation')}")
+              f"{days:5.0f} {o['machine_id']:>7} {vol}{o.get('geolocation')}")
 
 
 def create(args):
@@ -149,9 +176,17 @@ def create(args):
     if not any(pub.split()[1] in (k.get("public_key") or "") for k in vast("show", "ssh-keys")):
         run(["vastai", "create", "ssh-key", pub])
         print("registered local ssh key")
+    extra = []
+    if args.volume_offer:  # must be on the GPU offer's machine: take both from one `offers --volume` row
+        extra = ["--create-volume", str(args.volume_offer), "--volume-size", str(args.volume_size),
+                 "--volume-label", args.label, "--mount-path", args.mount]
+    elif args.link_volume:
+        extra = ["--link-volume", str(args.link_volume), "--mount-path", args.mount]
     r = vast("create", "instance", str(args.offer_id), "--image", args.image, "--disk", str(args.disk),
-             "--ssh", "--direct", "--cancel-unavail", "--label", args.label)
+             "--ssh", "--direct", "--cancel-unavail", "--label", args.label, *extra)
     print(f"created instance {r['new_contract']}; billing has started")
+    if extra:
+        print(f"volume mounted at {args.mount}; see `volumes`")
 
 
 def wait(args):
@@ -209,6 +244,37 @@ def destroy(args):
     sys.exit(f"instance {args.id} still listed after destroy: check the console")
 
 
+# `vastai show volumes` requests /volumes without a trailing slash; the 301 points at
+# console.vast.ai, which some proxies break. Ask cloud.vast.ai for /volumes/ directly.
+def show_volumes():
+    req = urllib.request.Request(f"{FALLBACK_URL}/api/v0/volumes/?owner=me&type=all_volume",
+                                 headers={"Authorization": f"Bearer {KEY_FILE.read_text().strip()}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)["volumes"]
+
+
+def list_volumes(args):
+    rows = show_volumes()
+    for v in rows:
+        print(f"{v['id']:>10} {v.get('label')} {v.get('status')} {v['disk_space']:.0f}GB "
+              f"${v.get('storage_total_cost') or 0:.5f}/h machine={v['machine_id']} {v.get('geolocation')} "
+              f"instances={v.get('instances') or []}")
+    if not rows:
+        print("no volumes")
+
+
+def delete_volume(args):
+    ids = {v["id"]: v for v in show_volumes()}
+    if args.id not in ids:
+        sys.exit(f"volume {args.id} not found among your volumes: {sorted(ids) or 'none'}")
+    if ids[args.id].get("instances"):
+        sys.exit(f"volume {args.id} is attached to {ids[args.id]['instances']}: destroy those instances first")
+    run(["vastai", "delete", "volume", str(args.id)])
+    if args.id in {v["id"] for v in show_volumes()}:
+        sys.exit(f"volume {args.id} still listed after delete: check the console")
+    print(f"deleted volume {args.id}; its data is gone")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -223,23 +289,32 @@ def main():
         s.add_argument("--no-cn", action="store_true", help="exclude China hosts (HF/GitHub need mirrors there)")
         s.add_argument("--top", type=int, default=12 if name == "market" else 6)
         if name == "offers":
-            s.add_argument("--model", required=True, help='exact gpu_name, e.g. "RTX 5090"')
+            s.add_argument("--model", help='exact gpu_name, e.g. "RTX 5090"')
+            s.add_argument("--volume", action="store_true", help="only machines that sell volumes")
+            s.add_argument("--machine", type=int, help="only this machine (where a volume lives)")
     s = sub.add_parser("create")
     s.add_argument("offer_id", type=int)
     s.add_argument("--disk", type=int, required=True, help="GB")
     s.add_argument("--label", required=True, help="project name")
     s.add_argument("--image", default=IMAGE)
+    v = s.add_mutually_exclusive_group()
+    v.add_argument("--volume-offer", type=int, help="vol_offer from the same `offers --volume` row")
+    v.add_argument("--link-volume", type=int, help="existing volume ID (same machine only)")
+    s.add_argument("--volume-size", type=int, default=10, help="GB of the new volume; fixed after creation")
+    s.add_argument("--mount", default="/data", help="volume mount path")
     s = sub.add_parser("wait")
     s.add_argument("id", type=int)
     s.add_argument("--timeout", type=int, default=600, help="seconds")
     sub.add_parser("list")
-    for name in ("stop", "destroy"):
+    sub.add_parser("volumes")
+    for name in ("stop", "destroy", "delete-volume"):
         sub.add_parser(name).add_argument("id", type=int)
     args = p.parse_args()
     if args.cmd != "check":
         use_system_proxy()
     {"check": check, "save-key": save_key, "market": market, "offers": offers, "create": create, "wait": wait,
-     "list": list_instances, "stop": stop, "destroy": destroy}[args.cmd](args)
+     "list": list_instances, "stop": stop, "destroy": destroy, "volumes": list_volumes,
+     "delete-volume": delete_volume}[args.cmd](args)
 
 
 if __name__ == "__main__":
