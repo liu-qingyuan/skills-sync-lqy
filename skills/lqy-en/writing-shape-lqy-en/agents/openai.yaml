@@ -1,0 +1,6 @@
+interface:
+  display_name: writing-shape-lqy-en
+  short_description: "Writing exploit: shape raw material into an article, section by section."
+  default_prompt: "Use $writing-shape-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false

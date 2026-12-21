@@ -1,0 +1,6 @@
+interface:
+  display_name: "chief-of-staff-lqy-en"
+  short_description: "Delegate to fresh-context subagents and keep lessons in a dated wiki"
+  default_prompt: "Use $chief-of-staff-lqy-en for this task; read and follow SKILL.md."
+policy:
+  allow_implicit_invocation: false

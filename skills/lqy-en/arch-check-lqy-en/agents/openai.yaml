@@ -1,0 +1,4 @@
+interface:
+  display_name: "arch-check-lqy-en"
+  short_description: "Read-only interactive architecture map that separates checked constraints, complexity signals and evidence gaps"
+  default_prompt: "Use $arch-check-lqy-en to analyse the current project, produce an architecture map I can open, and tell me which problems have evidence and which are not yet verified."

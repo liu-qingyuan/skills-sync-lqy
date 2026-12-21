@@ -1,0 +1,6 @@
+interface:
+  display_name: to-tickets-lqy-en
+  short_description: Split an existing plan, spec, or conversation into minimally sufficient, independently verifiable Tickets, declare real dependencies, and publish them to the issue tracker.
+  default_prompt: Use $to-tickets-lqy-en for this task; read SKILL.md first and respect the existing scope and contract.
+policy:
+  allow_implicit_invocation: false

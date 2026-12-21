@@ -1,0 +1,6 @@
+interface:
+  display_name: implement-spec-subagent-lqy-en
+  short_description: Implement a Spec safely in parallel with subagents; the user picks the workspace mode and a single integrator verifies delivery.
+  default_prompt: Use $implement-spec-subagent-lqy-en to implement the given Spec; read SKILL.md first, follow the task contract and parallel delivery rules, and keep Ralph as the default.
+policy:
+  allow_implicit_invocation: false

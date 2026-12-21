@@ -1,0 +1,6 @@
+interface:
+  display_name: grilling-lqy-en
+  short_description: "Relentlessly question a plan, decision or idea: separate checkable facts from user decisions, clarify along the dependency frontier, and act only after consensus."
+  default_prompt: "Use $grilling-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: true

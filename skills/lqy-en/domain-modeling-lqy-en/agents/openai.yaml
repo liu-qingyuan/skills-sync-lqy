@@ -1,0 +1,6 @@
+interface:
+  display_name: domain-modeling-lqy-en
+  short_description: Actively sharpen domain terms and models, maintaining the project's GLOSSARY.md or related ADRs
+  default_prompt: Use $domain-modeling-lqy-en for this task; read SKILL.md first and respect the existing scope and contract.
+policy:
+  allow_implicit_invocation: true

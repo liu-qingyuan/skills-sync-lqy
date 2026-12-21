@@ -16,12 +16,15 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 ZH_BASELINE = ROOT / "baselines" / "matt-zh"
+LQY_EN = SKILLS / "lqy-en"
+CJK = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
 UPSTREAM = ROOT / "upstream" / "mattpocock" / "skills"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 EXPECTED_MATT_LQY_COUNT = 40
 EXPECTED_MATT_ZH_COUNT = 47  # 39 current upstream identities + 8 retained legacy identities
 EXPECTED_UPSTREAM_COUNT = 47
-EXPECTED_INSTALLABLE_COUNT = 55
+EXPECTED_LQY_EN_COUNT = 48  # English edition of every Chinese installable skill
+EXPECTED_INSTALLABLE_COUNT = 55 + EXPECTED_LQY_EN_COUNT
 POLLUTION_PATTERNS = [
     "这是 Matt Pocock",
     "中文本地化版本",
@@ -165,6 +168,21 @@ def check_installable_boundary(errors: list[str]) -> None:
     leaked = sorted(forbidden_top_level & present)
     if leaked:
         fail(errors, "official Matt categories must not be under skills/: " + ", ".join(leaked))
+
+
+def check_lqy_en_layer(errors: list[str]) -> None:
+    english = sorted(LQY_EN.glob("*/SKILL.md"))
+    if len(english) != EXPECTED_LQY_EN_COUNT:
+        fail(errors, f"expected {EXPECTED_LQY_EN_COUNT} LQY English skills, found {len(english)}")
+    for skill_md in english:
+        skill_dir = skill_md.parent
+        if not skill_dir.name.endswith("-lqy-en"):
+            fail(errors, f"LQY English skill dir must end with -lqy-en: {rel(skill_dir)}")
+        if read_frontmatter_name(skill_md) != skill_dir.name:
+            fail(errors, f"LQY English skill name must match its dir: {rel(skill_dir)}")
+        for doc in sorted(skill_dir.rglob("*")):
+            if doc.suffix in {".md", ".yaml"} and CJK.search(doc.read_text(encoding="utf-8")):
+                fail(errors, f"Chinese text left in LQY English skill: {rel(doc)}")
 
 
 def check_readme_codex_setup_usage(errors: list[str]) -> None:
@@ -358,6 +376,7 @@ def main() -> int:
     check_marketplace(errors)
     check_readme_codex_setup_usage(errors)
     check_lqy_layer_links(errors)
+    check_lqy_en_layer(errors)
     check_context_glossary(errors)
     check_zh_baseline_links(errors)
     check_matt_body_clean(errors)

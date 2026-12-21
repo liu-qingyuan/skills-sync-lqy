@@ -1,0 +1,6 @@
+interface:
+  display_name: "software-factory-lqy-en"
+  short_description: "Design a software factory's tasks and service slots in a shared vocabulary"
+  default_prompt: "Use $software-factory-lqy-en for this task; read and follow SKILL.md."
+policy:
+  allow_implicit_invocation: false

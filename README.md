@@ -32,6 +32,16 @@ $setup-matt-pocock-skills-lqy
 
 它只在用户显式调用时应用 LQY 默认值：GitHub Issues-only、补齐缺失的五个标准 triage labels、单领域术语表（新项目默认 `GLOSSARY.md`，旧项目保留既有权威路径）、中文输出、根目录 `AGENTS.md`，以及按真实能力试用的 Feature 记录门禁。唯一需要确认的是 agent runtime（Codex、Pi 或 Claude Code，默认当前 agent），写入 `docs/agents/agent-runtime.md`，决定 Ralph worker、review 绑定和 skills 根目录。不会覆盖项目记录/自定义 hooks、删除已有标签或自动启动 Ralph。需要自定义时先修改项目契约；英文 mirror 和中文 baseline 是维护材料，不在默认安装层自动执行。某些 agent 可能把同一个 skill 写成 `/setup-matt-pocock-skills-lqy`；在 Codex 里优先使用 `$setup-matt-pocock-skills-lqy`。
 
+### English edition (LQY English)
+
+Every Chinese skill here also ships as an English copy under `skills/lqy-en/<name>-lqy-en` (installer group **LQY English**), for example `$tdd-lqy-en`, `$clean-lqy-en`, `$ralph-plan-lqy-en`. They follow the same workflow as the Chinese `-lqy` versions but write in English, and the English setup skill writes English-output defaults into the project:
+
+```text
+$setup-matt-pocock-skills-lqy-en
+```
+
+Skills that were already in English (`gitnexus`, `mole`, `c4-architecture`, `pact`, `playwright-*`, `xcode-mcp`) have no `-lqy-en` copy; install the originals. When you change a Chinese `-lqy` skill, update its `-lqy-en` copy in the same change.
+
 如果只安装我的本地 skills，例如 `clean`、`simple`、`gitnexus`、`handoff-out`，通常安装后即可使用。
 
 安装后如果当前 Codex 会话没有自动加载新 skill，重启 Codex。
@@ -49,6 +59,7 @@ skills/                    # 只放 npx 安装器应该展示的版本
   matt-lqy-deprecated/     # Matt Pocock LQY 版：deprecated
   lqy-local/               # 我自己写/优化并长期使用的 skills
   lqy-curated/             # 我从外部素材整理/改造后维护的 skills
+  lqy-en/                  # LQY English：上面中文 skills 的英文版（*-lqy-en）
 
 baselines/matt-zh/          # Matt 中文 baseline，只用于维护和对比，不参与安装展示
   matt-zh-core/

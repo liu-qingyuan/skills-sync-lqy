@@ -1,0 +1,6 @@
+interface:
+  display_name: ask-matt-lqy-en
+  short_description: "Recommend the default Ralph, optional parallel sub-agents and other LQY workflows; recommends only, never starts anything automatically."
+  default_prompt: "Use $ask-matt-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false

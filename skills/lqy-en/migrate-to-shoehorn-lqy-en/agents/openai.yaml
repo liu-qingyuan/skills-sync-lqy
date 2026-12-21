@@ -1,0 +1,6 @@
+interface:
+  display_name: migrate-to-shoehorn-lqy-en
+  short_description: "Migrate `as` type assertions in test files to @total-typescript/shoehorn. Use when the user mentions shoehorn or wants to replace `as` in tests."
+  default_prompt: "Use $migrate-to-shoehorn-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false

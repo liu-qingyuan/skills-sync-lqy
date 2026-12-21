@@ -1,0 +1,6 @@
+interface:
+  display_name: implement-lqy-en
+  short_description: Implement a single specified or authorized-dispatched Ticket, following TDD, bounded review and the stop contract.
+  default_prompt: Use $implement-lqy-en for this task; read SKILL.md first and respect the existing scope and contract.
+policy:
+  allow_implicit_invocation: true

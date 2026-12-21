@@ -1,0 +1,6 @@
+interface:
+  display_name: ubiquitous-language-lqy-en
+  short_description: "Extract a DDD-style ubiquitous language glossary from the current conversation, flag ambiguities and propose canonical terms, saved to UBIQUITOUS_LANGUAGE.md."
+  default_prompt: "Use $ubiquitous-language-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false

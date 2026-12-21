@@ -1,0 +1,6 @@
+interface:
+  display_name: edit-article-lqy-en
+  short_description: "Edit and improve articles: restructure sections, improve clarity, tighten prose. Use when the user wants to edit, revise or improve an article draft."
+  default_prompt: "Use $edit-article-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false

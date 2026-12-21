@@ -1,0 +1,6 @@
+interface:
+  display_name: scaffold-exercises-lqy-en
+  short_description: "Create exercise directory structures with sections, problems, solutions and explainers that pass lint."
+  default_prompt: "Use $scaffold-exercises-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Ralph Plan LQY English"
+  short_description: "Plan or run a locked Ralph loop with the project agent runtime worker."
+  default_prompt: "Run the branch-aware Ralph backlog with the worker in docs/agents/agent-runtime.md. Plan only when asked; stop if the runtime file is missing."
+policy:
+  allow_implicit_invocation: false

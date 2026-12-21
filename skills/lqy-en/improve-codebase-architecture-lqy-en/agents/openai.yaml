@@ -1,0 +1,6 @@
+interface:
+  display_name: improve-codebase-architecture-lqy-en
+  short_description: Investigate deepening opportunities around real change hotspots, present candidates as HTML, then let the user choose.
+  default_prompt: Use $improve-codebase-architecture-lqy-en for this task; read SKILL.md first and respect the existing scope and contract.
+policy:
+  allow_implicit_invocation: false

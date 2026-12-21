@@ -1,0 +1,6 @@
+interface:
+  display_name: code-review-lqy-en
+  short_description: Review changes from a fixed point (commit, branch, tag, or merge-base) along two axes, Standards and Spec.
+  default_prompt: Use $code-review-lqy-en for this task; read SKILL.md first and respect the existing scope and contract.
+policy:
+  allow_implicit_invocation: true

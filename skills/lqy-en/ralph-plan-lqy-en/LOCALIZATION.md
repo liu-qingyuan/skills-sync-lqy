@@ -1,0 +1,22 @@
+# ralph-plan-lqy-en localization
+
+- Origin: self-built skill (2026-07-03) for Open Ralph + a GitHub issue backlog
+- Translated from: `skills/lqy-local/ralph-plan-lqy` (Chinese LQY installable)
+- LQY English installable path: `skills/lqy-en/ralph-plan-lqy-en`
+- References: [open-ralph-wiggum](https://github.com/Th0rgal/open-ralph-wiggum) CLI docs; Matt Pocock's AFK Ralph pattern (`ralph/afk.sh` + `ralph/prompt.md` in [mattpocock/ai-engineer-workshop-2026-project](https://github.com/mattpocock/ai-engineer-workshop-2026-project))
+- Language: SKILL.md and `templates/issue-backlog-prompt.md` are English; the frontmatter description is English and keeps the `$ralph-plan` / `$ralph` trigger phrases
+- Label vocabulary aligned with `$triage-lqy-en`: `ready-for-agent` / `ready-for-human`
+- Bundled script: `scripts/check_ready_issue_unblocked.py`, a read-only branch-aware eligibility gate that checks `## Git`, the current branch, the base commit, `## Blocked by` and cross-branch dependencies together; its "no blockers" pattern accepts both English and Chinese phrasing, so issues written by either edition parse
+- Shared module: `scripts/git_contract.py`, strictly parsing the last `## Git` section of the body
+- Producer adapter: `scripts/producer_adapter.py`, which for `to-spec-lqy-en`, `to-tickets-lqy-en` and `triage-lqy-en` uniformly binds an explicit repository context, calls `gh`/shared scripts and validates the typed JSON protocol
+- Spec Git resolver: `scripts/resolve_spec_git.py`; explicit input wins, otherwise it resolves the parent spec contract from the attached worktree branch/remote upstream containing `--repo`, falls back to the remote default when detached or without a remote upstream, and rejects branch collisions before publication
+- Workspace provision: `scripts/provision_workspace.py` creates or reuses a worktree per exact branch, inherits shared Git config/ignore rules, and provides a local-config allowlist only for an ignored/untracked `.codex/config.toml` that refuses overwrites and symlinks
+- Dirty recovery: the producer agent retries after finishing and committing changes it can confirm; ask only when intent is unclear; bypassing the gate is forbidden
+- Claude Code completion signal: `scripts/claude_stream_worker.py` wraps `claude` via `RALPH_CLAUDE_BINARY`. Open Ralph streams by default (`stream-json`) and only compares the last line of raw output; the wrapper forwards the stream unchanged and appends the last line of the final answer at the end, so the `<promise>` completion token can be recognized
+- Worker lock: `scripts/run_locked_ralph.py` holds each worktree's `.ralph/worker.lock` for the Ralph lifetime
+- End-to-end verification: `tests/test_branch_workflow_e2e.py` uses a temporary bare remote, two real worktrees and a `gh` stub to verify branch-local selection, lock isolation, `.ralph/`/dirty state isolation, commits/upstream pushes, completion and contract errors
+- Backlog policy: ignore assignees entirely and do not use assignee claims; PRs do not enter the Ralph issue backlog; do not clean up branches/worktrees automatically after completion
+- Agent policy: a direct invocation starts per the `## Ralph worker` section of the project's `docs/agents/agent-runtime.md`, unless planning is explicitly requested; the runtime (Codex, Pi or Claude Code) is written by `setup-matt-pocock-skills-lqy-en`, and when missing, stop rather than guess; the nesting guard variable is declared by the runtime file (`PI_RUN_RALPH_WORKER=1` for Pi's `run_ralph`, `RALPH_PLAN_WORKER=1` for the locked CLI)
+- Review budget: per Ticket at most one two-axis broad review and one focused closure reusing the original agents, 4 review Agent calls in total; the reviewer type follows the runtime file's `## Review`, with no limit on reviewer rounds; oversized work commits a green increment and goes back to `needs-triage`
+- Ticket adaptation: within the Spec, the current ticket may be revised; a Spec change pauses only the current ticket and its downstream dependents, reusing open / ready-for-agent / needs-info and the existing blockers. A dirty worktree cannot bypass a pending state to continue automatically; independent tickets can still be claimed; no new whole-run abort signal or pause service is added.
+- Policy: self-contained; update the parameter notes when upstream CLI flags change

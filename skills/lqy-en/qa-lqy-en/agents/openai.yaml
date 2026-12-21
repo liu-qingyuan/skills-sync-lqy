@@ -1,0 +1,6 @@
+interface:
+  display_name: qa-lqy-en
+  short_description: "Interactive QA session: the user reports bugs or issues conversationally; the agent files GitHub issues and explores the codebase in the background for context."
+  default_prompt: "Use $qa-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false

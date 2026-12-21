@@ -1,0 +1,6 @@
+interface:
+  display_name: tdd-lqy-en
+  short_description: Test-driven development and test strategy for test-first work, red-green-refactor, test levels, and mocks
+  default_prompt: Use $tdd-lqy-en for this task; read SKILL.md first and respect the existing scope and contract.
+policy:
+  allow_implicit_invocation: true

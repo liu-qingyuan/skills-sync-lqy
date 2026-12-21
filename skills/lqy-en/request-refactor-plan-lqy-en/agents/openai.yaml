@@ -1,0 +1,6 @@
+interface:
+  display_name: request-refactor-plan-lqy-en
+  short_description: "Create a detailed refactor plan of small commits through a user interview, then file it as a GitHub issue. Use when the user wants to plan a refactor, create a refactoring RFC or break a refactor into safe incremental steps."
+  default_prompt: "Use $request-refactor-plan-lqy-en for this task; read SKILL.md first and respect the existing scope and contract."
+policy:
+  allow_implicit_invocation: false
