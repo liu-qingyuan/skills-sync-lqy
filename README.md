@@ -34,13 +34,13 @@ $setup-matt-pocock-skills-lqy
 
 ### English edition (LQY English)
 
-Every Chinese skill here also ships as an English copy under `skills/lqy-en/<name>-lqy-en` (installer group **LQY English**), for example `$tdd-lqy-en`, `$clean-lqy-en`, `$ralph-plan-lqy-en`. They follow the same workflow as the Chinese `-lqy` versions but write in English, and the English setup skill writes English-output defaults into the project:
+Every Chinese skill here also ships as an English copy under `skills/lqy-en/<name>-lqy-en` (installer group **LQY English**), for example `$tdd-lqy-en`, `$ralph-plan-lqy-en`. They follow the same workflow as the Chinese `-lqy` versions but write in English, and the English setup skill writes English-output defaults into the project:
 
 ```text
 $setup-matt-pocock-skills-lqy-en
 ```
 
-Skills that were already in English (`gitnexus`, `mole`, `c4-architecture`, `pact`, `playwright-*`, `xcode-mcp`) have no `-lqy-en` copy; install the originals. When you change a Chinese `-lqy` skill, update its `-lqy-en` copy in the same change.
+`clean`, `simple`, `handoff-out`, `arch-check`, `vast-gpu` and `mermaid-visualizer` are English-only and shared by both editions, as are the skills that were already English (`gitnexus`, `mole`, `c4-architecture`, `pact`, `playwright-*`, `xcode-mcp`); they have no `-lqy-en` copy. When you change a Chinese `-lqy` skill, update its `-lqy-en` copy in the same change.
 
 如果只安装我的本地 skills，例如 `clean`、`simple`、`gitnexus`、`handoff-out`，通常安装后即可使用。
 

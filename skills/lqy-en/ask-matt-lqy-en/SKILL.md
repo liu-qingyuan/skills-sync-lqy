@@ -36,6 +36,6 @@ Ralph remains the default implementation entry point; when chief is explicitly c
 
 Decide in order: whether continuing the current conversation is enough; whether the next phase can restart from first-hand material such as the Ticket alone; whether a portable handoff across harnesses / directories is needed; whether there is an independent question suited to limited read-only delegation; only then consider compacting.
 
-`handoff-out-lqy-en` outputs a copyable prompt and `handoff-lqy-en` writes a temporary handoff file; neither replaces the other. Do not copy a fixed Token threshold from any particular model; judge by the actual context and complete evidence.
+`handoff-out` outputs a copyable prompt and `handoff-lqy-en` writes a temporary handoff file; neither replaces the other. Do not copy a fixed Token threshold from any particular model; judge by the actual context and complete evidence.
 
 When tracker / domain config is missing, prompt the user to explicitly invoke `setup-matt-pocock-skills-lqy-en`. This workflow stays GitHub Issues-only, with a single domain glossary and English output.

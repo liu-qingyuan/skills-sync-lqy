@@ -1,35 +1,35 @@
 ---
 name: simple
-description: 在保留意图、必要行为和契约的前提下，简化代码、文档、提示词、配置、图表、计划、规格和流程。用于用户要求简化、精简、去重、降低复杂度、提高可读性，或提到过度设计、过度工程、YAGNI、最小实现时。
+description: Simplify code, docs, prompts, configuration, diagrams, plans, specs and workflows while preserving intent, necessary behaviour and contracts. Use when the user asks to simplify, trim, deduplicate, reduce complexity or improve readability, or mentions over-design, over-engineering, YAGNI or minimal implementation.
 ---
 
 # simple
 
-## 最小解阶梯
+## The minimal-solution ladder
 
-先理解任务、现有实现和真实影响范围，再从上往下检查；在第一个完整满足需求的层级停止：
+First understand the task, the existing implementation and the real scope of impact, then check from the top down; stop at the first level that fully meets the requirement:
 
-1. 这项内容需要存在吗？不需要就不新增。
-2. 能否复用项目已有实现、标准库、平台能力或已安装依赖？
-3. 最后才写满足需求的最小新增内容。
+1. Does this need to exist? If not, don't add it.
+2. Can you reuse an existing project implementation, the standard library, platform capabilities or an installed dependency?
+3. Only as a last resort, write the smallest new content that meets the requirement.
 
-最小改动必须落在正确位置。改错位置的小补丁只会制造下一次修改。
+The smallest change must land in the right place. A small patch in the wrong place only creates the next change.
 
-## 简化规则
+## Simplification rules
 
-- 保留可观察行为、用户意图、公开契约、必要数据和安全约束，除非用户明确授权改变它们。
-- 先区分必要复杂性与偶然复杂性，只删除后者。
-- 优先减少概念、分支、标题、节点、选项和特例。
-- 使用直接、面向任务的表达，避免含糊、炫技和需要额外解释的压缩写法。
-- 在有助于阅读时让每个段落、节点或函数聚焦一个想法，但不要切成许多细碎片段。
-- 不用更少的行数换取更深的嵌套、更高的信息密度或更差的可调试性。
+- Preserve observable behaviour, user intent, public contracts, necessary data and security constraints, unless the user explicitly authorises changing them.
+- Distinguish essential complexity from accidental complexity first, and delete only the latter.
+- Prefer reducing concepts, branches, headings, nodes, options and special cases.
+- Use direct, task-oriented wording; avoid vagueness, showing off, and compressed phrasing that needs extra explanation.
+- Where it helps reading, keep each paragraph, node or function focused on one idea, but don't chop things into many tiny fragments.
+- Don't trade fewer lines for deeper nesting, higher information density or worse debuggability.
 
-## 按产物处理
+## By artifact
 
-- 代码：追踪真实调用链，把修复放在根因或共享路径；删除死代码、重复路径、无意义包装、过度抽象的 helper、深层嵌套和推测性扩展点；用现有测试或聚焦的 smoke check 验证行为。
-- Markdown/文档：先给结论，删除重复内容，合并同义标题，只保留受众需要的上下文；示例更清楚时，用示例代替长篇解释。
-- 流程图/Mermaid：突出主路径，合并琐碎节点，删除装饰性样式；仅在单图难以阅读时拆图，并尽量验证语法。
-- 提示词/skills/计划：把冗长步骤收敛为目标、默认行为、输出契约、边界和停止条件。
-- 配置/流程：删除未使用选项和重复事实来源；已有命令或约定能够安全替代时，移除手工步骤。
+- Code: trace the real call chain and put the fix at the root cause or shared path; delete dead code, duplicate paths, pointless wrappers, over-abstracted helpers, deep nesting and speculative extension points; verify behaviour with existing tests or a focused smoke check.
+- Markdown/docs: lead with the conclusion, delete duplicated content, merge synonymous headings, and keep only the context the audience needs; when an example is clearer, use it instead of a long explanation.
+- Flowcharts/Mermaid: emphasise the main path, merge trivial nodes and delete decorative styling; split a diagram only when a single one is hard to read, and validate the syntax where possible.
+- Prompts/skills/plans: condense long-winded steps into the goal, default behaviour, output contract, boundaries and stop conditions.
+- Configuration/workflows: delete unused options and duplicate sources of truth; remove manual steps when an existing command or convention can safely replace them.
 
-仅在维护此 skill 时读取 [维护原则](references/maintenance.md)。
+Read the [maintenance principles](references/maintenance.md) only when maintaining this skill.

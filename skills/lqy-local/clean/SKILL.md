@@ -1,40 +1,40 @@
 ---
 name: clean
-description: "在明确范围内清理代码、文档、skills、配置、界面和流程中的偶然复杂性，同时保持可观察行为和公开合同。用于 clean、cleanup、refactor 或 deslop；读取 $simple 选择最小完整改动，涉及 Module、Interface 或 Seam 时再读取 $codebase-design-lqy。"
+description: "Remove accidental complexity from code, docs, skills, configuration, UI and workflows within an explicit scope, while preserving observable behaviour and public contracts. Use for clean, cleanup, refactor or deslop; read $simple to choose the smallest complete change, and also read $codebase-design-lqy-en or $codebase-design-lqy when a Module, Interface or Seam is involved."
 ---
 
 # clean
 
-在明确的文件范围内清除偶然复杂性。用户明确授权行为变化时，以双方确认的新合同为准；否则清理前后的可观察行为、公开合同、必要数据和安全约束必须一致。
+Remove accidental complexity within an explicit file scope. When the user explicitly authorises a behaviour change, the new contract both sides confirmed governs; otherwise observable behaviour, public contracts, necessary data and security constraints must be the same before and after the cleanup.
 
-## 合同
+## Contract
 
-- 调用方给出文件列表时严格限制在该列表内；否则从请求和真实调用链确定最小范围，并在编辑前说明。
-- 不处理范围外问题。如果清理必须改变行为、公开合同、依赖或范围外文件，停止并向用户确认。
-- 不新增依赖、配置、Interface、Adapter 或扩展点，除非当前需求证明它们必要。
+- When the caller gives a file list, stay strictly within that list; otherwise determine the smallest scope from the request and the real call chain, and state it before editing.
+- Don't handle out-of-scope problems. If the cleanup would have to change behaviour, a public contract, dependencies or out-of-scope files, stop and confirm with the user.
+- Don't add dependencies, configuration, Interfaces, Adapters or extension points unless the current requirement proves them necessary.
 
-## 判断依据
+## Basis for judgement
 
-- 开始前读取并遵循 `$simple`，按“删除、复用、最小新增”的顺序选择第一个完整解。
-- 只有候选改动涉及 Module、Interface、Implementation、Seam、Adapter、Depth 或 Information Leakage 时，才读取并遵循 `$codebase-design-lqy`。
-- 只处理有当前代码、调用链、测试或 diff 证据的问题；两个 skill 的原则不能替代这些证据。
+- Before starting, read and follow `$simple`, and choose the first complete solution in the order "delete, reuse, smallest addition".
+- Read and follow `$codebase-design-lqy-en` (or `$codebase-design-lqy`, whichever is installed) only when a candidate change involves a Module, Interface, Implementation, Seam, Adapter, Depth or Information Leakage.
+- Handle only problems backed by evidence from the current code, call chain, tests or diff; the principles of the two skills cannot replace that evidence.
 
-## 流程
+## Process
 
-1. **锁定行为**
-   - 检查目标文件、真实调用链、现有 diff 和项目约定，列出不得改变的行为与准备移除的问题。
-   - 编辑前运行针对性回归测试；行为缺少保护时添加所需的最小测试。文档、skill 和配置使用相应 validator 或 smoke check。
+1. **Lock down behaviour**
+   - Inspect the target files, the real call chain, the existing diff and project conventions; list the behaviour that must not change and the problems you intend to remove.
+   - Run targeted regression tests before editing; where behaviour lacks protection, add the smallest tests needed. For docs, skills and configuration, use the corresponding validator or smoke check.
 
-2. **制定最小清理计划**
-   - 聚焦死代码、同一知识的重复、无意义间接层、吞错、静默默认值、未经测试的替代路径和 Information Leakage。
-   - 掩盖错误、绕过合同或缺少测试的回退应删除或改为显式失败。
-   - 只有位于真实外部、版本兼容或故障安全接缝上，保留失败证据且主路径和回退路径都有测试的回退才可保留。
+2. **Draw up a minimal cleanup plan**
+   - Focus on dead code, duplication of the same knowledge, pointless indirection, swallowed errors, silent defaults, untested alternative paths and Information Leakage.
+   - Fallbacks that hide errors, bypass contracts or lack tests should be deleted or turned into explicit failures.
+   - A fallback may stay only if it sits on a real external, version-compatibility or fail-safe seam, keeps the failure evidence, and both the main path and the fallback path are tested.
 
-3. **逐类执行**
-   - 每轮只处理一种问题，优先修复根因或共享路径；不要在旧路径旁叠加一条重复的“干净”路径。
-   - 每轮结束后运行最相关的验证。新证据表明计划不成立时更新计划，范围或行为会改变时停止询问。
+3. **Execute one category at a time**
+   - Handle only one kind of problem per round, preferring to fix the root cause or shared path; don't add a duplicate "clean" path next to the old one.
+   - Run the most relevant verification at the end of each round. When new evidence shows the plan doesn't hold, update the plan; when scope or behaviour would change, stop and ask.
 
-4. **验证并报告**
-   - 运行项目已有的相关测试、lint、typecheck、构建、合同测试及静态或安全检查，并运行 `git diff --check`。
-   - 确认 diff 最小、范围正确、没有调试残留；无法运行的检查必须说明原因和替代证据。
-   - 简要报告范围、是否产生变更、完成的简化、行为证据、检查结果、回退或设计决策及剩余风险。
+4. **Verify and report**
+   - Run the project's existing relevant tests, lint, typecheck, build, contract tests and static or security checks, and run `git diff --check`.
+   - Confirm the diff is minimal, the scope is correct and no debugging leftovers remain; for any check that cannot be run, state why and give alternative evidence.
+   - Briefly report the scope, whether anything changed, the simplifications made, the behaviour evidence, check results, fallback or design decisions, and remaining risks.

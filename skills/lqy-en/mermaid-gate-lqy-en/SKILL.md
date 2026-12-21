@@ -18,7 +18,7 @@ This is a gate; not every task is forced to draw diagrams. When diagrams are nee
 
 ## The 8 required diagrams
 
-When diagrams are needed, first use `/mermaid-visualizer-lqy-en` and put the diagrams in the issue body, an issue comment, or the PR description, then start implementing.
+When diagrams are needed, first use `/mermaid-visualizer` and put the diagrams in the issue body, an issue comment, or the PR description, then start implementing.
 
 Draw 4 kinds of diagrams, each with a **current** and a **target** version, 8 in total:
 

@@ -55,7 +55,7 @@ Decide and apply `$mermaid-gate-lqy-en` separately for each Ticket. Here you jud
 
 ### 5. Final design review
 
-Before presenting the Ticket plan or publishing, review and revise the draft per `$codebase-design-lqy-en`, `$gitnexus`, and `$simple-lqy-en`, checking scope, assumptions, architecture, dependencies, contracts, and verification. The review checks only the confirmed scope: restore omitted confirmed requirements and delete unsupported expansions. If you find a necessary condition for the current goal that is not yet confirmed, state the specific evidence and return to discussion; do not add it to the draft yourself, and do not silently omit the critical gap. Start at most one read-only review agent, applying `$simple-lqy-en`, that only returns review findings and does not modify files or implement.
+Before presenting the Ticket plan or publishing, review and revise the draft per `$codebase-design-lqy-en`, `$gitnexus`, and `$simple`, checking scope, assumptions, architecture, dependencies, contracts, and verification. The review checks only the confirmed scope: restore omitted confirmed requirements and delete unsupported expansions. If you find a necessary condition for the current goal that is not yet confirmed, state the specific evidence and return to discussion; do not add it to the draft yourself, and do not silently omit the critical gap. Start at most one read-only review agent, applying `$simple`, that only returns review findings and does not modify files or implement.
 
 ### 6. Quiz the user
 

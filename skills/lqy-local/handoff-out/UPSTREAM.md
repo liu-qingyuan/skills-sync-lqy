@@ -15,3 +15,4 @@ The original skill wrote a handoff document to the OS temporary directory. This 
 The local prompt contract is also stricter: it favors task-type work contracts with objective, boundaries, acceptance criteria, validation evidence, and stop conditions instead of long narrative recaps or rigid implementation scripts.
 
 The upstream `handoff` name is reserved for a future upstream-aligned copy if this repository chooses to mirror it. Other Matt Pocock skills remain documented as external links in `docs/external-skill-links/mattpocock-skills.md` and should not be mirrored unless explicitly selected.
+

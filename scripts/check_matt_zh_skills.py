@@ -23,7 +23,7 @@ MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 EXPECTED_MATT_LQY_COUNT = 40
 EXPECTED_MATT_ZH_COUNT = 47  # 39 current upstream identities + 8 retained legacy identities
 EXPECTED_UPSTREAM_COUNT = 47
-EXPECTED_LQY_EN_COUNT = 48  # English edition of every Chinese installable skill
+EXPECTED_LQY_EN_COUNT = 42  # English edition of the Chinese Matt/LQY skills
 EXPECTED_INSTALLABLE_COUNT = 55 + EXPECTED_LQY_EN_COUNT
 POLLUTION_PATTERNS = [
     "这是 Matt Pocock",

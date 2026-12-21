@@ -1,58 +1,58 @@
 ---
 name: mermaid-visualizer
-description: 将文本内容转换为适合演示和文档的专业 Mermaid 图。用于用户要求可视化概念、创建流程图或根据文本生成图表时。支持流程、系统架构、对比图、思维导图等，并内置常见语法错误防护。
+description: Turn text content into professional Mermaid diagrams suited to presentations and documentation. Use when the user asks to visualize a concept, create a flowchart, or generate a diagram from text. Supports flows, system architecture, comparisons, mind maps, and more, with built-in guards against common syntax errors.
 ---
 
-# Mermaid 可视化
+# Mermaid Visualization
 
-## 工作流
+## Workflow
 
-1. 理解内容和使用场景，识别实体、关系、顺序、层级、状态和对比。
-2. 选择最能表达内容结构的图表类型；无法判断时使用流程图。
-3. 应用用户指定的布局、细节和样式；未指定时使用默认值。
-4. 生成 Mermaid 代码，突出主路径，合并琐碎节点，避免装饰性复杂度。
-5. 验证语法和可读性后，使用 `mermaid` 代码围栏输出。
+1. Understand the content and the usage context; identify entities, relationships, order, hierarchy, states, and comparisons.
+2. Choose the diagram type that best expresses the content's structure; when unsure, use a flowchart.
+3. Apply the layout, detail level, and style the user specified; otherwise use the defaults.
+4. Generate Mermaid code that highlights the main path, merges trivial nodes, and avoids decorative complexity.
+5. After validating syntax and readability, output it in a `mermaid` code fence.
 
-## 图表选择
+## Choosing a diagram
 
-| 内容结构 | 图表类型 |
+| Content structure | Diagram type |
 | --- | --- |
-| 步骤、决策、工作流、系统架构 | 流程图 `flowchart TB/LR` |
-| 迭代、反馈、持续改进 | 带反馈连接的流程图 |
-| 两个或多个方案的对比 | 使用并行分组的流程图 |
-| 父子层级、知识分类 | 思维导图 `mindmap` |
-| 参与者随时间发生的交互 | 时序图 `sequenceDiagram` |
-| 状态和生命周期转换 | 状态图 `stateDiagram-v2` |
+| Steps, decisions, workflows, system architecture | Flowchart `flowchart TB/LR` |
+| Iteration, feedback, continuous improvement | Flowchart with feedback links |
+| Comparison of two or more options | Flowchart with parallel groups |
+| Parent-child hierarchy, knowledge taxonomy | Mind map `mindmap` |
+| Interactions between participants over time | Sequence diagram `sequenceDiagram` |
+| States and lifecycle transitions | State diagram `stateDiagram-v2` |
 
-## 默认配置
+## Defaults
 
-- 布局：纵向 `TB`；横向展示更清楚时使用 `LR`。
-- 细节：`standard`；只保留理解关系所需的标签和说明。
-- 样式：`professional`；使用一致的语义色彩和清晰层级。
-- 兼容性：优先使用 GitHub 和 Obsidian 均支持的 Mermaid 语法。
+- Layout: vertical `TB`; use `LR` when a horizontal layout is clearer.
+- Detail: `standard`; keep only the labels and notes needed to understand the relationships.
+- Style: `professional`; use consistent semantic colors and a clear hierarchy.
+- Compatibility: prefer Mermaid syntax supported by both GitHub and Obsidian.
 
-用户可指定：
+The user may specify:
 
-- 方向：`TB`、`LR`、`RL`、`BT`。
-- 细节：`simple`、`standard`、`detailed`、`presentation`。
-- 样式：`minimal`、`professional`、`colorful`、`academic`。
-- 标题、步骤编号和图例。
+- Direction: `TB`, `LR`, `RL`, `BT`.
+- Detail: `simple`, `standard`, `detailed`, `presentation`.
+- Style: `minimal`, `professional`, `colorful`, `academic`.
+- Title, step numbering, and legend.
 
-## 语法护栏
+## Syntax guardrails
 
-- 每个 Mermaid 代码块都以图表类型声明开头，例如 `flowchart TB`。
-- 节点和子图使用稳定 ID；显示名称只用于标签。
-- 名称含空格的子图使用 `subgraph id["显示名称"]`。
-- 连接始终引用 ID，不直接引用显示文本。
-- 节点文本避免“数字 + 句点 + 空格”，防止被识别为 Markdown 列表。
-- 对含空格或特殊字符的文本使用引号；避免容易引发解析歧义的字符。
-- 节点文本不使用 Emoji，改用文字标签或颜色编码。
-- 输出前验证所有 Mermaid 代码块，不能把未验证的语法当作示例。
+- Every Mermaid code block starts with a diagram type declaration, such as `flowchart TB`.
+- Nodes and subgraphs use stable IDs; display names are only for labels.
+- Subgraphs whose names contain spaces use `subgraph id["Display Name"]`.
+- Links always reference IDs, never display text directly.
+- Avoid "number + period + space" in node text, which may be parsed as a Markdown list.
+- Quote text containing spaces or special characters; avoid characters that easily cause parsing ambiguity.
+- Do not use emoji in node text; use text labels or color coding instead.
+- Validate every Mermaid code block before output; never present unvalidated syntax as an example.
 
-需要节点形状、箭头、子图、样式、布局、常用模式或排错细节时，读取 [Mermaid 语法规则参考](references/syntax-rules.md)。
+When you need details on node shapes, arrows, subgraphs, styling, layout, common patterns, or troubleshooting, read the [Mermaid syntax rules reference](references/syntax-rules.md).
 
-## 输出
+## Output
 
-- 直接给出可渲染的 Mermaid 代码。
-- 仅在有助于理解时补充简短的结构说明。
-- 用户指定平台时，按该平台支持的 Mermaid 版本选择语法。
+- Give renderable Mermaid code directly.
+- Add a short structural explanation only when it helps understanding.
+- When the user specifies a platform, choose syntax according to the Mermaid version that platform supports.

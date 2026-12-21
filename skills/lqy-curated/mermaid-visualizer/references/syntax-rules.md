@@ -1,94 +1,94 @@
-# Mermaid 语法参考
+# Mermaid Syntax Reference
 
-需要选择具体语法或排查渲染问题时，按相关章节读取。
+When you need to choose specific syntax or troubleshoot rendering, read the relevant section.
 
-## 图表声明
+## Diagram declaration
 
-每个 Mermaid 代码块必须先声明图表类型。流程图使用：
+Every Mermaid code block must first declare the diagram type. Flowcharts use:
 
 ```mermaid
 flowchart TB
-    A[开始] --> B[结束]
+    A[Start] --> B[End]
 ```
 
-常用方向：
+Common directions:
 
-| 方向 | 含义 |
+| Direction | Meaning |
 | --- | --- |
-| `TB` 或 `TD` | 从上到下 |
-| `BT` | 从下到上 |
-| `LR` | 从左到右 |
-| `RL` | 从右到左 |
+| `TB` or `TD` | Top to bottom |
+| `BT` | Bottom to top |
+| `LR` | Left to right |
+| `RL` | Right to left |
 
-## 节点
+## Nodes
 
 ```mermaid
 flowchart TB
-    A[矩形]
-    B(圆角矩形)
-    C([体育场])
-    D((圆形))
-    E>非对称]
-    F{决策}
-    G{{六边形}}
-    H[/平行四边形/]
-    I[(数据库)]
-    J[/梯形\]
+    A[Rectangle]
+    B(Rounded rectangle)
+    C([Stadium])
+    D((Circle))
+    E>Asymmetric]
+    F{Decision}
+    G{{Hexagon}}
+    H[/Parallelogram/]
+    I[(Database)]
+    J[/Trapezoid\]
 ```
 
-- 使用稳定且简短的 ID，通过 ID 建立连接：`A --> B`。
-- 标签含空格或特殊字符时使用引号：`A["显示文本"]`。
-- 避免 `1. 步骤` 形式，它可能被识别为 Markdown 列表；改用 `步骤 1`、`(1) 步骤` 或 `1.步骤`。
-- 标签保持简短；内容太多时拆分节点，不依赖复杂换行。
+- Use stable, short IDs and link through them: `A --> B`.
+- Quote labels containing spaces or special characters: `A["Display text"]`.
+- Avoid the `1. Step` form, which may be parsed as a Markdown list; use `Step 1`, `(1) Step`, or `1.Step` instead.
+- Keep labels short; when there is too much content, split nodes instead of relying on complex line breaks.
 
-## 子图
+## Subgraphs
 
-名称含空格时，为子图提供独立 ID 和显示名称。优先连接子图内的具体节点。
+When the name contains spaces, give the subgraph a separate ID and display name. Prefer linking to specific nodes inside the subgraph.
 
 ```mermaid
 flowchart TB
-    subgraph input["输入阶段"]
+    subgraph input["Input stage"]
         direction LR
-        A[接收] --> B[校验]
+        A[Receive] --> B[Validate]
     end
 
-    subgraph output["输出阶段"]
-        C[处理] --> D[返回]
+    subgraph output["Output stage"]
+        C[Process] --> D[Return]
     end
 
     B --> C
 ```
 
-避免超过两层嵌套；层级更深时拆图通常更清楚。
+Avoid more than two levels of nesting; for deeper hierarchies, splitting the diagram is usually clearer.
 
-## 连接
+## Links
 
 ```text
-A --> B          实线箭头
-A -.-> B         虚线箭头
-A ==> B          粗箭头
-A <--> B         双向实线
-A ~~~ B          不可见连接，仅用于布局
+A --> B          solid arrow
+A -.-> B         dotted arrow
+A ==> B          thick arrow
+A <--> B         bidirectional solid
+A ~~~ B          invisible link, layout only
 ```
 
-标签、链式连接和多目标连接：
+Labels, chained links, and multi-target links:
 
 ```mermaid
 flowchart LR
-    A -->|成功| B --> C
-    A -.->|可选| D
+    A -->|Success| B --> C
+    A -.->|Optional| D
     C --> E & F
 ```
 
-## 样式
+## Styling
 
-只在样式能表达含义时使用，并保持同一语义使用同一颜色。重复样式使用 `classDef`：
+Use styling only when it conveys meaning, and keep the same color for the same meaning. Use `classDef` for repeated styles:
 
 ```mermaid
 flowchart LR
-    A[开始] --> B{检查}
-    B -->|通过| C[完成]
-    B -->|失败| D[修正]
+    A[Start] --> B{Check}
+    B -->|Pass| C[Done]
+    B -->|Fail| D[Fix]
 
     classDef success fill:#d3f9d8,stroke:#2f9e44,stroke-width:2px
     classDef warning fill:#fff4e6,stroke:#e67700,stroke-width:2px
@@ -96,79 +96,79 @@ flowchart LR
     class B,D warning
 ```
 
-单个节点可使用：
+A single node can use:
 
 ```text
 style A fill:#d3f9d8,stroke:#2f9e44,stroke-width:2px
 ```
 
-## 常用模式
+## Common patterns
 
-反馈回路：
+Feedback loop:
 
 ```mermaid
 flowchart TB
-    A[输入] --> B[处理] --> C[输出]
-    C -.->|反馈| A
+    A[Input] --> B[Process] --> C[Output]
+    C -.->|Feedback| A
 ```
 
-并行分组：
+Parallel groups:
 
 ```mermaid
 flowchart TB
-    Start[开始]
+    Start[Start]
 
-    subgraph left["方案 A"]
-        A1[步骤 A1] --> A2[步骤 A2]
+    subgraph left["Option A"]
+        A1[Step A1] --> A2[Step A2]
     end
 
-    subgraph right["方案 B"]
-        B1[步骤 B1] --> B2[步骤 B2]
+    subgraph right["Option B"]
+        B1[Step B1] --> B2[Step B2]
     end
 
     Start --> A1
     Start --> B1
 ```
 
-## 其他图表骨架
+## Other diagram skeletons
 
-时序图：
+Sequence diagram:
 
 ```mermaid
 sequenceDiagram
-    participant U as 用户
-    participant S as 服务
-    U->>S: 请求
-    S-->>U: 响应
+    participant U as User
+    participant S as Service
+    U->>S: Request
+    S-->>U: Response
 ```
 
-状态图：
+State diagram:
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Running: 开始
-    Running --> Idle: 完成
+    Idle --> Running: Start
+    Running --> Idle: Done
 ```
 
-思维导图：
+Mind map:
 
 ```mermaid
 mindmap
-    root((主题))
-        分支 A
-            子项 A1
-        分支 B
+    root((Topic))
+        Branch A
+            Child A1
+        Branch B
 ```
 
-## 排错
+## Troubleshooting
 
-| 现象 | 常见原因 | 处理 |
+| Symptom | Common cause | Fix |
 | --- | --- | --- |
-| `No diagram type detected` | 缺少图表声明 | 在首行添加 `flowchart TB` 等声明 |
-| `Unsupported markdown: list` | 标签包含 `数字 + 句点 + 空格` | 改用 `步骤 1`、`(1)` 或删除空格 |
-| 子图解析失败 | 直接把含空格名称当作 ID | 使用 `subgraph id["显示名称"]` |
-| 节点或连接解析失败 | 引用了显示文本，或标签含歧义字符 | 连接节点 ID，并为标签加引号 |
-| 不同平台渲染结果不同 | Mermaid 版本不同 | 使用目标平台支持的基础语法并在该平台验证 |
+| `No diagram type detected` | Missing diagram declaration | Add a declaration such as `flowchart TB` on the first line |
+| `Unsupported markdown: list` | Label contains `number + period + space` | Use `Step 1`, `(1)`, or remove the space |
+| Subgraph fails to parse | A name with spaces used directly as the ID | Use `subgraph id["Display Name"]` |
+| Node or link fails to parse | Display text referenced, or label contains ambiguous characters | Link node IDs and quote labels |
+| Rendering differs across platforms | Different Mermaid versions | Use basic syntax the target platform supports and verify on that platform |
 
-输出前确认代码块有图表声明、所有连接引用已定义的 ID，并实际解析 Mermaid 代码。
+Before output, confirm the code block has a diagram declaration, all links reference defined IDs, and the Mermaid code actually parses.
