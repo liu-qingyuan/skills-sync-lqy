@@ -34,7 +34,7 @@ $setup-matt-pocock-skills-lqy
 
 ### English edition (LQY English)
 
-Every Chinese skill here also ships as an English copy under `skills/lqy-en/<name>-lqy-en` (installer group **LQY English**), for example `$tdd-lqy-en`, `$ralph-plan-lqy-en`. They follow the same workflow as the Chinese `-lqy` versions but write in English, and the English setup skill writes English-output defaults into the project:
+Every Chinese `-lqy` skill also ships as an English copy under `skills/lqy-en/<name>-lqy-en` (installer group **LQY English**), for example `$tdd-lqy-en`, `$ralph-plan-lqy-en`. They follow the same workflow as the Chinese `-lqy` versions but write in English, and the English setup skill writes English-output defaults into the project:
 
 ```text
 $setup-matt-pocock-skills-lqy-en
