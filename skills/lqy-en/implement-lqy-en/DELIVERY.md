@@ -1,6 +1,6 @@
 # Review and delivery
 
-Read and follow this only as the single-ticket delivery owner or the integrator, after the related full tests finish and before entering formal review; Oversized work with a complete green increment to deliver closes out the same way. Delegated workers keep the write and Git permissions in `SKILL.md`, hand back only readiness and evidence, and do not perform final delivery.
+Read and follow this only as the single-ticket delivery owner or the integrator, after the related full tests finish and before entering formal review; Oversized work with a complete green increment to deliver closes out the same way. Delegated workers hand back results per `SKILL.md` and do not perform final delivery.
 
 ## Feature current facts
 
@@ -19,3 +19,12 @@ After verification, read and fully follow `$code-review-lqy-en`'s `SKILL.md` at 
 - Complete: in projects with the records gate enabled, first pass `check --staged`, and after commit pass `check --ref HEAD`; then push, comment the hash, verification results and summary, and close the issue.
 - Oversized or a complete increment: sync the current capability and what remains; after passing the enabled records gate, commit/push, comment what was completed and a split proposal, and do not close the issue.
 - No upstream: stop and ask the user to confirm; do not create a remote branch.
+
+## Reclaim temporary resources
+
+After verification and push succeed and issue closure is confirmed, the delivery owner reclaims resources from the creation notes for that Ticket. Do not wait for the batch or repeat the code `$clean` pass. Preserve the workspace on pause, failure, Oversized stops or user request. Only reclaim temporary resources created in this run with clear ownership and no remaining users:
+
+- Remove expendable temporary files by exact path, then empty directories. Keep deliverables, verification evidence and recovery material. Never sweep by name or directory.
+- Temporary worktrees: wait for the relevant agents and processes to exit. From outside, use `git worktree list --porcelain` to verify path, branch, reported HEAD and unlocked state. Require `git merge-base --is-ancestor <HEAD-SHA> <SHA-pushed-to-target>` to succeed and `git -C <path> status --porcelain --untracked-files=all --ignored` to succeed with no output. Only then run `git worktree remove -- <path>` and recheck the list. Keep pre-existing, shared-in-use, `## Git` target and Ralph workspaces. Do not delete branches.
+
+Report what was removed and any retained paths and reasons on skips or errors. Never force removal, use `git clean` or roll back delivery.

@@ -7,6 +7,8 @@ Implement one Ticket specified by the user, or dispatched by an implementation f
 
 Before implementing, satisfy `$mermaid-gate-lqy-en` for the current Ticket. When the Ticket changes a Module, Interface, Seam or knowledge ownership, use `$codebase-design-lqy-en` first; otherwise do not load a full design review just for process. Wherever possible, read and follow `tdd-lqy-en`'s `SKILL.md` at the agreed seams; keep the Seam already confirmed in the spec, and ask only about real ambiguity. Run focused tests during implementation and the related full test suite after finishing; in same-worktree parallel work, workers run only non-interfering focused tests, and the full suite and shared builds are run centrally by the integrator.
 
+Reuse the assigned workspace by default. Do not create extra worktrees just for investigation, tests or review. Keep scratch scripts and drafts in a fresh per-Ticket temporary directory outside the repo. Note paths and purposes at creation time, plus the owning Ticket and branch for temporary worktrees. No separate manifest file is needed.
+
 ## No defensive code
 
 Implement only the user-visible behavior the Ticket requires. Do not add guards, fallbacks, `try/except`, token/version checks or "unverified / unknown" states for hypothetical scenarios; validate only at system boundaries (user input, external APIs), trust internal code and framework guarantees directly, and let errors throw or surface explicitly. Why: defensive code is a side effect that grows the maintenance surface, masks real errors and leaves the project stuck at "technically done, never run for real". Verification status goes in the delivery comment, not in code, README or product state.
@@ -22,7 +24,7 @@ When there is a linked parent Spec, first read its full body and the related dec
 
 ## Delegated worker
 
-Same-worktree parallel work must first name a single integrator and disjoint write files; workers hand back only this ticket's files, readiness and verification evidence, and do not install hooks, change shared config or perform the final Git/issue delivery, which the integrator performs.
+Same-worktree parallel work must first name a single integrator and disjoint write files. Only the integrator may install hooks, change shared config or perform final Git/issue delivery.
 
 When the main flow already has implementation authorization, has explicitly dispatched this ticket and has agreed that the integrator closes out, check the task, workspace and write scope, implement with TDD and verify with focused tests. You may delegate read-only verification within this ticket's scope; do not split off further implementation, expand scope or bypass the review budget.
 
@@ -30,8 +32,8 @@ You may update the current Ticket's body and comments per "Adjusting during impl
 
 ## Delivery by role
 
-- **Delegated worker**: implement per the discipline above and hand back readiness and focused verification evidence; not responsible for final delivery, and need not read `DELIVERY.md`.
-- **Single-ticket delivery owner or integrator**: after the related full tests and before entering formal review, you must read and follow [DELIVERY.md](DELIVERY.md), handling Feature current facts, the two-axis review and Git/issue close-out. Records and gate assets produced by first enablement must be included in the delivery snapshot before review.
+- **Delegated worker**: hand back this Ticket's files, readiness, focused verification evidence and temporary resource details. Do not remove workspaces or perform final delivery; you need not read `DELIVERY.md`.
+- **Single-ticket delivery owner or integrator**: after the related full tests and before entering formal review, you must read and follow [DELIVERY.md](DELIVERY.md), handling Feature current facts, the two-axis review, Git/issue close-out and post-delivery cleanup. Records and gate assets produced by first enablement must be included in the delivery snapshot before review.
 
 When Oversized work has a complete green increment to deliver, the delivery owner reads the same file.
 
@@ -39,4 +41,4 @@ When Oversized work has a complete green increment to deliver, the delivery owne
 
 If the implementation has outgrown one fresh context, or the broad review exposes many cross-module findings, stop expanding. Commit an increment that is behaviorally complete with passing tests, record the remaining split and keep the issue open; do not add harnesses, abstractions or reviewers to force convergence.
 
-Follow the language convention in `docs/agents/issue-tracker.md`. For multi-line comments use `gh api repos/{owner}/{repo}/issues/<N>/comments -F body=@<file>`, or a heredoc with `-F body=@-`.
+Follow the language convention in `docs/agents/issue-tracker.md`. For multi-line comments prefer a heredoc with `gh api repos/{owner}/{repo}/issues/<N>/comments -F body=@-`.

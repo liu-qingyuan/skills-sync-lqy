@@ -14,7 +14,7 @@
     "skills/lqy-local/ralph-plan-lqy/templates/issue-backlog-prompt.md",
     "skills/lqy-local/ralph-plan-lqy/tests/test_eligibility_gate.py"
   ],
-  "fingerprint": "sha256:719d51a6ddbc5625ef2d24707ab5d0d6c328d28617cc083e2dd171294e2b3622"
+  "fingerprint": "sha256:83d8ef166ff26b1a305df2d343f4d2568572e234df02453cbd2026a0f51feb39"
 }
 ---
 
@@ -24,7 +24,9 @@
 
 Spec 与 Tickets 以最小充分为准，不按篇幅、故事数或技术层扩写拆票。Spec 记录关键业务假设及其验证样本类型，尚未真实跑过的部分只在 Further Notes 末尾写一行；Ticket 引用相关约束，只覆盖目标涉及的层和真正需要的 prefactor，验收只写用户可见结果，不复制验证状态。验证状态不建模成产品状态、校验或文案；不强制每票真实采样或上线，不新增 section 或 publisher 字段。implement 与 tdd 不写只服务假想场景的 guard、fallback、宽泛 catch、静默默认值或“未验证/unknown”状态，只在系统边界校验；code-review 的 Spec finding 只针对用户可见行为，缺少防御性检查不构成 Critical/High，除非能指出真实的数据损坏或重复对外动作路径。第一版优先以最简单方案跑通已确认核心路径；安全、鉴权、审核等新增要求须由用户提出或经询问确认，未确认不进入方案、Ticket 或验收。Spec/Ticket 的设计审查只核对已确认范围，不把未确认要求包装成必要 prefactor 或 blocker。真正使当前目标成立的必要条件应在最初相关讨论中说明具体依据；后续才发现则回到讨论，不自行加入或静默省略关键缺口。
 
-Spec 与 Ticket 的常规任务包含发布，写作、范围、批准、Git 契约、发布与恢复规则均留在各自 `SKILL.md`，不额外跳转必经发布文档。实施按角色区分：主入口保留 Spec/Ticket 权限、暂停/恢复、worker 写入限制和过大停止；受委派 worker 只交回聚焦证据，不负责最终交付，不必读取交付细则。单票直用、未另设整合者的 Ralph worker 及整合者属于交付者，在正式 review 前读取 `implement-lqy/DELIVERY.md`；并行入口只复用其中的 Feature 章节，不重复交付。主入口名称、调用 metadata、模板和 publisher 协议不变；不新增 skill 或运行时层。加载结构见[架构说明](../architecture/skill-loading.md)。
+Spec 与 Ticket 的常规任务包含发布，写作、范围、批准、Git 契约、发布与恢复规则均留在各自 `SKILL.md`，不额外跳转必经发布文档。实施按角色区分：主入口保留 Spec/Ticket 权限、暂停/恢复、worker 写入限制和过大停止；受委派 worker 交回本票文件、就绪状态、聚焦证据和临时资源记录，不负责最终交付，不必读取交付细则。单票直用、未另设整合者的 Ralph worker 及整合者属于交付者，在正式 review 前读取 `implement-lqy/DELIVERY.md`；并行入口复用其中的 Feature 和临时资源回收章节，不重复交付。主入口名称、调用 metadata、模板和 publisher 协议不变；不新增 skill 或运行时层。加载结构见[架构说明](../architecture/skill-loading.md)。
+
+临时草稿放在仓库外，发布成功且 publication gate 关闭后回收。每票验证、push、关闭后由交付者按创建记录回收本票临时文件和已闲置的临时 worktree；后者须身份匹配、未锁定、已合入推送目标，且无修改、未跟踪或忽略文件。模式 2 临时整合 worktree 等父 Spec 关闭再处理。保留分支、既有工作区、契约目标、Ralph 状态和交付证据；未完成、归属不清或用户要求保留时留现场并报告。回收不重跑代码 `$clean`。
 
 项目执行遵循 setup 记录的 `docs/agents/agent-runtime.md`，Ralph worker 与 review 绑定同一 runtime。reviewer 自身不设轮数限制，整个 review 仍最多调用四次 Agent。发布脚本从所安装 skill 的同级位置定位共享 producer adapter，保留显式路径覆盖与旧安装位置兼容。发布脚本与 adapter 在所有平台以 UTF-8 读写标准流和 `git`/`gh` 输出；Windows 上命令用 `python` 代替 `python3`。
 

@@ -129,6 +129,8 @@ Feature 门禁默认开启，无需单独激活或授权标记。空仓库或业
 - `$ralph-plan-lqy`：当前 branch/worktree 逐票串行，适合依赖较多或长期循环。
 - `$implement-spec-subagent-lqy`：获授权后并行处理安全独立的 Tickets，由单一整合者 review、验证并交付。首次派发前由用户选择工作区模式：自动（当前分支）、自动（新分支）或全部独立 worktree；共享工作区规则单独存放，仅共享时读取。不与 Ralph 消费同一批票，不因发布 Tickets 自动启动。
 
+发布成功后回收本次临时草稿；逐票交付后回收本票临时文件和已合入、干净、闲置的临时 worktree。新建的临时整合 worktree 等 Spec 关闭后再处理。可要求保留；未完成、归属不明或有残留文件时保留现场并报告。不会删除分支，也不清扫既有工作区。
+
 `ralph-plan-lqy` 把一个 Ralph worker 绑定到一个 Git branch 和对应 worktree。进入 backlog 的具体 Ticket 必须是 open + `ready-for-agent`，正文最后包含固定的 `## Git` 契约；worker 只消费 `Branch` 精确匹配当前 attached branch 的 Ticket，并在 branch 内按 issue number 升序选择第一个通过 eligibility gate 的任务。
 
 直接调用 `$ralph-plan-lqy` 即按 `docs/agents/agent-runtime.md` 的 worker 启动；明确要求只规划时除外。runtime 由 `$setup-matt-pocock-skills-lqy` 选择（默认当前 agent），review 绑定同一 runtime；切换只改该文件。子 iteration 禁止嵌套。
@@ -138,7 +140,7 @@ Feature 门禁默认开启，无需单独激活或授权标记。空仓库或业
 - Ralph publication 和 eligibility 完全忽略 assignees，不读取、不修改，也不使用 assignee claim。
 - PR 不进入 Ralph issue backlog；PR 保留 GitHub 原生 head/base 和正常 review 流程。
 - 当前 branch 没有可领取 Ticket 时，只结束该 branch worker；其他 branch 的 backlog 不阻止它完成。
-- 完成后不会自动合并、删除 branch 或清理 worktree；这些操作由维护者显式决定。
+- Ralph 完成后不会自动合并、删除 branch 或清理其绑定的 worktree；这些操作由维护者显式决定。
 
 ### Lqy Curated
 

@@ -31,7 +31,7 @@ flowchart LR
 | `to-tickets-lqy` | 拆分并发布 Tickets 是正常任务；切片、批准、依赖、manifest、发布与恢复规则均内联 | 不另设必经的发布文档 |
 | `implement-lqy` | 共同实施纪律、Spec/Ticket 权限、暂停/恢复、worker 分工、过大停止 | `DELIVERY.md` 仅交付者需要；受委派 worker 不负责最终交付，不必读取 |
 
-单票直用及未另设整合者的 Ralph worker 属于交付者，在相关完整测试完成后、正式 review 前读取并执行 `DELIVERY.md`。受委派 worker 实施并交回聚焦证据，由整合者收口。并行整合者沿用 `implement-spec-subagent-lqy` 的快照与交付流程，仅复用该文件的 Feature 章节，不重复执行整套交付。
+单票直用及未另设整合者的 Ralph worker 属于交付者，在相关完整测试完成后、正式 review 前读取并执行 `DELIVERY.md`。受委派 worker 实施并交回聚焦证据，由整合者收口。并行整合者沿用 `implement-spec-subagent-lqy` 的快照与交付流程，在 review 前复用该文件的 Feature 章节，逐票关闭后复用「回收临时资源」，不重复执行整套交付。
 
 短 skill 不凑文件数；`grilling-lqy`、`code-review-lqy` 的共同纪律保留内联。`codebase-design-lqy` 的设计参考和 Ralph 的迭代模板沿用现有按需指针。supporting file 不增加发现列表中的 skill，也不代表已读上下文会自动清空。
 

@@ -81,6 +81,8 @@ issue 标题、正文、评论和完成摘要默认使用中文。labels、命�
 
 #### GitHub Ralph-ready Ticket set
 
+新建的 body files 和 manifest 放在仓库外的本次专用临时目录。整组发布成功且 publication gate 已关闭后，只删除自己创建的临时草稿和空目录；失败或暂停时保留并报告路径。用户提供的文件和 provision 的目标 worktree 不清理。
+
 先为每个 Ticket 准备一个 Markdown body file。草稿只包含以下三个唯一、有序且非空的 section；不要写 `## Parent`、`## Blocked by` 或 `## Git`，这些持久契约由 publisher 统一生成：
 
 ```markdown

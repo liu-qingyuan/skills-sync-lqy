@@ -16,9 +16,9 @@ disable-model-invocation: true
 
 ## 工作区模式
 
-首次派发前用一个问题让用户选择；用户已指明时直接采用。推荐符合项目约定的选项。
+首次派发前用一个问题让用户选择；用户已指明时直接采用。推荐符合项目约定的选项，说明交付后默认回收本次临时 worktree，可要求保留。创建时记录路径、分支及所属 Ticket 或 Spec。
 
-1. **自动（当前分支）**：在当前 worktree 整合。整合者按 Ticket 决定 worker 共享该 worktree 或使用独立 worktree：明确不相交的小任务可共享；需要独立提交或滚动整合时用独立 worktree。
+1. **自动（当前分支）**：在当前 worktree 整合。整合者按 Ticket 决定 worker 共享该 worktree 或使用独立 worktree：明确不相交的小任务优先共享；需要独立提交或滚动整合时用独立 worktree。
 2. **自动（新分支）**：整合者从 `## Git` 目标新建工作分支和独立 worktree，在其中整合，用户当前 checkout 不动；其余同模式 1。交付仍推到 `## Git` 目标。
 3. **全部独立 worktree**：每个 worker 在自己新建的 worktree 和分支上实施，不共享写入。
 
@@ -38,12 +38,12 @@ worker 可按 `implement-lqy` 的“实施中调整”补充或修订当前 Tick
 
 3. 派发时给出 Ticket/Spec 指针、实际工作区、写入范围、已验证起点与项目规则。worker 读取并执行 `implement-lqy` 的**受委派 worker**纪律：一票实现、TDD/聚焦验证并交回证据。独立 worktree 可本地 commit，不 push、不改标签或关闭 issue；允许上述当前 Ticket 正文与评论修订。
 
-4. 收完整结果并核对真实变更：Ticket、实际文件、验证命令/结果、阻塞状态；独立提交还须核对分支、起点与 commit SHA。失败或 Oversized 保留现场与未完成状态，不盲目重复派发或扩建。整合者明确本次交付的 Tickets/文件，并记录 review fixed point；其它工作不混入本批次。
+4. 收完整结果并核对真实变更：Ticket、实际文件、临时资源记录、验证命令/结果、阻塞状态；独立提交还须核对分支、起点与 commit SHA。失败或 Oversized 保留现场与未完成状态，不盲目重复派发或扩建。整合者明确本次交付的 Tickets/文件，并记录 review fixed point；其它工作不混入本批次。
 
-5. 独立 worktree 的候选由整合者**串行合并**，然后固定交付批次快照。先运行相关完整测试/构建，读取已安装 `implement-lqy` 的 [DELIVERY.md](../implement-lqy/DELIVERY.md)，只执行其中的“Feature 当前事实”，由整合者处理默认首次启用；新增记录与门禁资产纳入本批次并重新固定快照。再在同一快照上读取并执行 `code-review-lqy`、Feature 门禁和验收；保留其双轴预算与停止规则。冲突、范围不明或门禁失败时停止交付，不 reset/rebase/force-push。
+5. 独立 worktree 的候选由整合者**串行合并**，然后固定交付批次快照。先运行相关完整测试/构建，读取已安装 `implement-lqy` 的 [DELIVERY.md](../implement-lqy/DELIVERY.md)，此时只执行其中的“Feature 当前事实”，由整合者处理默认首次启用；新增记录与门禁资产纳入本批次并重新固定快照。再在同一快照上读取并执行 `code-review-lqy`、Feature 门禁和验收；保留其双轴预算与停止规则。冲突、范围不明或门禁失败时停止交付，不 reset/rebase/force-push。
 
-6. 通过后由整合者 commit/push、评论证据并关闭对应 Tickets；未验证或未 push 不能释放依赖。刷新 frontier 后补空闲名额；独立 worktree 不等待整批。全部 Tickets 交付并通过 Spec 整体验收才关闭父 Spec；仍有 open Tickets 而无可执行前沿时报告阻塞，不另启无预算的最终 review。
+6. 通过后由整合者 commit/push、评论证据并关闭对应 Tickets；未验证或未 push 不能释放依赖。逐票关闭已完成的子 agent 会话，执行 `DELIVERY.md` 的“回收临时资源”，再刷新 frontier 补空闲名额；独立 worktree 不等待整批。全部 Tickets 交付并通过 Spec 整体验收才关闭父 Spec；仍有 open Tickets 而无可执行前沿时报告阻塞，不另启无预算的最终 review。
 
 ## 收口
 
-报告工作区模式、目标分支/HEAD、已交付与剩余 Tickets、验证及保留现场。只关闭已完成的子 agent 会话；分支/worktree 默认保留，仅按用户明确清理授权删除已合入且干净的本次资产。恢复前核对 agents、Git 与 issue 证据，不重复派发仍在运行的票。本 skill 是执行约定，不提供调度服务或运行时锁。
+模式 2 的临时整合 worktree 跨票保留；父 Spec 关闭后，记下最终 HEAD，回到原工作区再按同一规则回收。报告工作区模式、目标分支/HEAD、已交付与剩余 Tickets、验证、回收及保留现场。恢复前核对 agents、Git 与 issue 证据，不重复派发仍在运行的票。本 skill 是执行约定，不提供调度服务或运行时锁。

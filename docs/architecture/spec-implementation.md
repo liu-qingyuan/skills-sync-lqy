@@ -39,7 +39,8 @@ flowchart LR
     Isolated --> Merge["串行合并"]
     Single --> Review["限定交付范围 review 与验证"]
     Quiet --> Review["限定交付范围 review 与验证"]
-    Merge --> Review --> Delivery["整合者提交 push 与关闭"]
+    Merge --> Review --> Delivery["交付者提交 push 与关闭"]
+    Delivery --> Reclaim["按创建记录回收本票临时资源"]
 ```
 
 ## 时序
@@ -84,12 +85,13 @@ sequenceDiagram
         C->>A: 重读 Spec 与 Ticket 后重新派发
         Note over C,A: 恢复派发仍使用新实施 agent
     end
-    A-->>C: 文件与验证结果
+    A-->>C: 文件、验证结果与本票临时路径
     Note over C,A: 验收结论受输入与配置的证据边界限制
     C->>B: 协调暂停或等待写入结束
     B-->>C: 已暂停或已交回结果
     C->>C: 完整测试后默认首次启用 Feature 门禁
     C->>C: 纳入新增资产后固定授权批次快照 review 与交付
+    C->>C: 逐票关闭后回收已闲置的本票资源
     C->>C: 刷新前沿后继续派发
 ```
 
@@ -125,7 +127,7 @@ stateDiagram-v2
     Snapshot --> Delivered: 有限 review 按证据边界验收与交付
     Snapshot --> Stopped: 范围不明 冲突或门禁失败
     Running --> Stopped: 失败或过大
-    Delivered --> [*]
+    Delivered --> [*]: 回收本票临时资源或报告保留原因
     Stopped --> [*]: 保留未完成状态与现场
 ```
 
@@ -159,6 +161,7 @@ classDiagram
         ticket
         workspace_and_files
         commit_if_isolated
+        temporary_paths
         tests_and_status
     }
     class DeliveryBatch {
@@ -170,5 +173,7 @@ classDiagram
     Ticket --> WorkerResult : delegated_execution
     WorkerResult --> DeliveryBatch : one_integrator
 ```
+
+资源归属：发布者回收发布草稿；单票交付者或整合者依据创建记录回收临时文件和已安全合入的临时 worktree。整合工作区的生命周期跨票，最早在 Spec 交付后回收。既有 checkout、Git 契约目标和 Ralph 状态不属于临时资源。回收不改变交付结论，也不重跑 review 的 `$clean`。
 
 Boundary/Contract/Governance：授权可由主流程传递，规划确认仍不等于实施授权。worker 可在范围内做只读辅助委派，不再拆派实施或绕过 review 预算。共享 worker 不操作 Git/index，整合者在写入全部交回或协调暂停后，对明确授权的文件/批次做完整验证；记录门禁默认开启，尚未安装且未明确关闭时，在 review 前首次启用并将记录/门禁资产纳入批次，再做有限 review 和交付；不要求 setup 授权标记，其它工作不混入。独立 worktree 可本地 commit，支持逐票滚动整合；项目禁止新工作区时不自行绕过。最终 Git/blocker 合同与 publication gate 不变，不与其它实施流程消费同一批任务。review 是单票或明确批次的既有双轴纪律，不按 worker 数增加预算。

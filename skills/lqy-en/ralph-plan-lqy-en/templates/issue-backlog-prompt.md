@@ -51,7 +51,7 @@ Apart from that, never output, quote, explain or negate this completion token (t
 
 # Implementation
 
-Once an implementable issue is claimed, carry out the responsibilities of `$implement-lqy-en GitHub issue #N`. Ralph only owns task selection, blocker checks and loop state; implementation, tests, review and commit are handed to the rules of `implement-lqy-en`.
+Once an implementable issue is claimed, carry out the responsibilities of `$implement-lqy-en GitHub issue #N`. Ralph only owns task selection, blocker checks and loop state; follow `implement-lqy-en` for implementation, tests, review, delivery and per-Ticket temporary file cleanup. Preserve the current branch, worktree and `.ralph/` state, locks and logs. Never sweep other iterations.
 
 For every issue, check the current issue's Mermaid Gate per `$implement-lqy-en`. The parent Gate of the source spec cannot replace the current issue's Gate.
 

@@ -51,7 +51,7 @@ worker 只领取 `Branch` 精确匹配当前 attached branch 的具体 Tickets�
 
 # 实现
 
-领取到可实现 issue 后，按 `$implement-lqy GitHub issue #N` 的职责执行。Ralph 只负责选择任务、检查 blocker、维护循环状态；实现、测试、review 和 commit 交给 `implement-lqy` 的规则。
+领取到可实现 issue 后，按 `$implement-lqy GitHub issue #N` 的职责执行。Ralph 只负责选择任务、检查 blocker、维护循环状态；实现、测试、review、交付及逐票临时文件回收按 `implement-lqy` 执行。保留当前 branch、worktree 和 `.ralph/` 状态、锁与日志，不跨轮清扫。
 
 每个 issue 都要按 `$implement-lqy` 检查当前 issue 的 Mermaid Gate。来源 spec 的上级 Gate 不能替代当前 issue 的 Gate。
 
