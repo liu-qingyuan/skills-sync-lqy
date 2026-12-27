@@ -85,6 +85,7 @@
         "./skills/lqy-local/mole",
         "./skills/lqy-local/ralph-plan-lqy",
         "./skills/lqy-local/handoff-out",
+        "./skills/lqy-local/sub-cc-cage",
         "./skills/lqy-local/vast-gpu"
       ]
     },

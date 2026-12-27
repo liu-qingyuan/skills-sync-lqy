@@ -40,7 +40,7 @@ Every Chinese `-lqy` skill also ships as an English copy under `skills/lqy-en/<n
 $setup-matt-pocock-skills-lqy-en
 ```
 
-`clean`, `simple`, `handoff-out`, `arch-check`, `vast-gpu` and `mermaid-visualizer` are English-only and shared by both editions, as are the skills that were already English (`gitnexus`, `mole`, `c4-architecture`, `pact`, `playwright-*`, `xcode-mcp`); they have no `-lqy-en` copy. When you change a Chinese `-lqy` skill, update its `-lqy-en` copy in the same change.
+`clean`, `simple`, `handoff-out`, `arch-check`, `sub-cc-cage`, `vast-gpu` and `mermaid-visualizer` are English-only and shared by both editions, as are the skills that were already English (`gitnexus`, `mole`, `c4-architecture`, `pact`, `playwright-*`, `xcode-mcp`); they have no `-lqy-en` copy. When you change a Chinese `-lqy` skill, update its `-lqy-en` copy in the same change.
 
 如果只安装我的本地 skills，例如 `clean`、`simple`、`gitnexus`、`handoff-out`，通常安装后即可使用。
 
@@ -105,6 +105,7 @@ upstream/mattpocock/skills/ # Matt Pocock 官方英文上游镜像，只用于�
 - `mole`：Mole CLI（macOS / Windows）的磁盘分析、清理预览与系统维护指南；删除前先预览并取得确认。从本机已安装版本原样收录，保留 GPL-3.0 声明与两个平台的参考文件。
 - `ralph-plan-lqy`：规划或启动 Open Ralph + GitHub issue backlog 循环，worker 按项目 `docs/agents/agent-runtime.md`（Codex、Pi 或 Claude Code；Pi 会话优先使用 `run_ralph` 工具），内置 blocker gate，并只处理 `ready-for-agent` issue。
 - `handoff-out`：我的交接 prompt 输出版。
+- `sub-cc-cage`：仅在用户明确要求使用 Claude 时，通过本机 `cc-cage` 命令委派任务。与 Claude 的任务说明、追问和回复均使用英文；交付物和用户汇报按用户要求的语言撰写。
 - `vast-gpu`：用官方 `vastai` CLI 在 Vast.ai 按性价比（每美元算力）租单卡 GPU、等待就绪并 SSH 验收，也负责停止和销毁。前提是用户已在浏览器登录 Vast；API key 只在第一次用网页创建（不含 Billing Write），下单和销毁都先经用户确认。
 
 ## Feature 微文档与本地门禁

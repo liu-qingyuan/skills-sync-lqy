@@ -24,7 +24,7 @@ EXPECTED_MATT_LQY_COUNT = 40
 EXPECTED_MATT_ZH_COUNT = 47  # 39 current upstream identities + 8 retained legacy identities
 EXPECTED_UPSTREAM_COUNT = 47
 EXPECTED_LQY_EN_COUNT = 42  # English edition of the Chinese Matt/LQY skills
-EXPECTED_INSTALLABLE_COUNT = 55 + EXPECTED_LQY_EN_COUNT
+EXPECTED_INSTALLABLE_COUNT = 56 + EXPECTED_LQY_EN_COUNT
 POLLUTION_PATTERNS = [
     "这是 Matt Pocock",
     "中文本地化版本",
