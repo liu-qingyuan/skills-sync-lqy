@@ -2,12 +2,13 @@
 # Anchor the tool to the installed checkout, not to code inside the project being read.
 set -eu
 usage() {
-  echo 'arch-check guide | prepare TARGET NEW_FACTS | publish FACTS REPORT NEW_VIEW | compare BEFORE AFTER | lint TARGET DECLARATIONS RULES' >&2
+  echo 'arch-check guide | prepare TARGET NEW_FACTS | source FACTS PATH | publish FACTS REPORT NEW_VIEW | health VIEW NEW_RECEIPT [JAVA] | diagram VIEW NEW_HTML | compare BEFORE AFTER | lint TARGET DECLARATIONS RULES' >&2
   exit 2
 }
 home=${ARCH_CHECK_HOME:-"$HOME/work/arch-check"}
 case "$home" in /*|[A-Za-z]:[\\/]*) ;; *) echo 'ARCH_CHECK_HOME must be an absolute trusted arch-check checkout' >&2; exit 2;; esac
 entry="$home/arch_check/gitnexus.mjs"
+archify="$home/arch_check/archify.mjs"
 guide="$home/docs/agents/architecture-analysis.md"
 if [ ! -f "$entry" ] || [ ! -f "$guide" ]; then
   echo 'arch-check checkout missing: set ARCH_CHECK_HOME to the trusted tool repository (not the analysis target).' >&2
@@ -15,6 +16,8 @@ if [ ! -f "$entry" ] || [ ! -f "$guide" ]; then
 fi
 [ "$#" -gt 0 ] || usage
 action=$1; shift
+# Optional external tool; the Adapter checks its version and reports when it is missing.
+archify_dir=${ARCHIFY_HOME:-"$HOME/.local/share/archify-3.5.0/archify"}
 # Resolve user-relative operands against the original caller before switching tool roots.
 abs() { case "$1" in /*|[A-Za-z]:[\\/]*) printf '%s\n' "$1";; *) printf '%s/%s\n' "$PWD" "$1";; esac; }
 unset NODE_OPTIONS NODE_PATH
@@ -24,7 +27,11 @@ python=python3
 case "$action:$#" in
   guide:0) exec cat "$guide";;
   prepare:2) exec node "$entry" --root "$(abs "$1")" --out "$(abs "$2")";;
+  source:2) exec node "$entry" --project "$(abs "$1")" --source "$2";;
   publish:3) exec node "$entry" --project "$(abs "$1")" --analysis "$(abs "$2")" --out "$(abs "$3")";;
+  health:2) exec node "$archify" --baseline "$(abs "$1")/snapshot.json" --archify "$archify_dir" --out "$(abs "$2")";;
+  health:3) exec node "$archify" --baseline "$(abs "$1")/snapshot.json" --archify "$archify_dir" --out "$(abs "$2")" --java "$(abs "$3")";;
+  diagram:2) exec node "$archify" diagram --baseline "$(abs "$1")/snapshot.json" --archify "$archify_dir" --out "$(abs "$2")";;
   compare:2) a=$(abs "$1"); b=$(abs "$2"); cd "$home"; exec "$python" -B -s -E -m arch_check compare --before "$a" --after "$b" --json;;
   lint:3) target=$(abs "$1"); cd "$home"; exec "$python" -B -s -E -m arch_check.lint --root "$target" --declarations "$2" --rules "$3";;
   *) usage;;

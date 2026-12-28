@@ -97,7 +97,7 @@ upstream/mattpocock/skills/ # Matt Pocock 官方英文上游镜像，只用于�
 
 ### Lqy Local
 
-- `arch-check`：在任意项目中调用 `$arch-check 分析当前项目`，生成带源码依据的可交互架构图。使用本机可信的 arch-check checkout（默认 `~/work/arch-check`，可设 `ARCH_CHECK_HOME`）及其支持的 GitNexus，不运行被分析项目。
+- `arch-check`：在任意项目中调用 `$arch-check 分析当前项目`，生成带源码依据的可交互架构图。使用本机可信的 arch-check checkout（默认 `~/work/arch-check`，可设 `ARCH_CHECK_HOME`）及其支持的 GitNexus，不运行被分析项目。已下载 archify 3.5.0 时，还可检查代码健康、导出可分享的结构图。
 - `clean`：锁定行为与范围后，清理死代码、重复、脆弱回退、无意义包装和过度抽象，并参考 `$simple` 与 `$codebase-design-lqy` 选择最小完整修复。
 - `simple`：简化代码、文档、prompt、配置、计划或规格，同时保留意图和必要行为。
 - `gitnexus`：GitNexus 代码图谱工具路由与使用指南。
